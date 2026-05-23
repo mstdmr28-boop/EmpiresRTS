@@ -3,6 +3,7 @@ using EmpiresRTS.Core;
 using EmpiresRTS.Data;
 using EmpiresRTS.Resources;
 using EmpiresRTS.Buildings;
+using EmpiresRTS.UI;
 
 namespace EmpiresRTS.Units
 {
@@ -33,11 +34,16 @@ namespace EmpiresRTS.Units
         {
             if (!IsAlive) return;
 
+            UpdateMovement(delta);
+
             if (state == VillagerState.Moving && targetNode != null)
             {
                 float dist = Vector3.Distance(transform.position, targetNode.GatherPosition);
-                if (dist <= 2f)
+                if (dist <= 2.5f)
+                {
                     state = VillagerState.Gathering;
+                    gatherTimer = 0f;
+                }
             }
 
             if (state == VillagerState.Moving && targetBuilding != null && !targetBuilding.IsConstructed)
@@ -80,7 +86,7 @@ namespace EmpiresRTS.Units
             if (building == null) return;
 
             targetBuilding = building;
-            state = VillagerState.Building;
+            state = VillagerState.Moving;
             combatTarget = null;
             MoveTo(building.transform.position);
         }
@@ -116,7 +122,16 @@ namespace EmpiresRTS.Units
                     if (dropOffBuilding != null)
                         MoveTo(dropOffBuilding.transform.position);
                     else
+                    {
                         DepositDirectly();
+                        if (targetNode != null && !targetNode.IsDepleted)
+                        {
+                            state = VillagerState.Gathering;
+                            gatherTimer = 0f;
+                        }
+                        else
+                            SetIdle();
+                    }
                 }
             }
         }
@@ -172,8 +187,23 @@ namespace EmpiresRTS.Units
         {
             if (carriedAmount > 0 && Owner != null)
             {
-                Owner.AddResource(carriedType, Mathf.RoundToInt(carriedAmount));
+                int amount = Mathf.RoundToInt(carriedAmount);
+                Owner.AddResource(carriedType, amount);
                 carriedAmount = 0;
+                if (Owner == GameManager.Instance?.HumanPlayer)
+                    MobileUI.ShowToast($"+{amount} {ResourceLabel(carriedType)}");
+            }
+        }
+
+        private static string ResourceLabel(ResourceType type)
+        {
+            switch (type)
+            {
+                case ResourceType.Food: return "Yiyecek";
+                case ResourceType.Wood: return "Odun";
+                case ResourceType.Stone: return "Tas";
+                case ResourceType.Gold: return "Altin";
+                default: return type.ToString();
             }
         }
 

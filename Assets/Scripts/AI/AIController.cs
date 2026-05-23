@@ -1,10 +1,9 @@
-using System.Collections.Generic;
 using UnityEngine;
 using EmpiresRTS.Core;
 using EmpiresRTS.Data;
 using EmpiresRTS.Units;
-using EmpiresRTS.Buildings;
 using EmpiresRTS.Resources;
+using EmpiresRTS.Buildings;
 
 namespace EmpiresRTS.AI
 {
@@ -18,22 +17,21 @@ namespace EmpiresRTS.AI
     public class AIController : MonoBehaviour
     {
         [SerializeField] private AIDifficulty difficulty = AIDifficulty.Medium;
-        [SerializeField] private float decisionInterval = 2f;
+        [SerializeField] private float decisionInterval = 1.5f;
 
         private Player aiPlayer;
         private GameManager gameManager;
         private float decisionTimer;
         private Building townCenter;
-        private readonly List<Villager> villagers = new List<Villager>();
+        private readonly System.Collections.Generic.List<Villager> villagers = new System.Collections.Generic.List<Villager>();
 
-        private int targetVillagerCount = 8;
-        private int targetMilitaryCount = 10;
+        private int targetVillagerCount = 6;
 
         public void Initialize(Player player, GameManager manager)
         {
             aiPlayer = player;
             gameManager = manager;
-            decisionTimer = Random.Range(0f, decisionInterval);
+            decisionTimer = Random.Range(0.5f, 1f);
         }
 
         private void Update()
@@ -52,8 +50,8 @@ namespace EmpiresRTS.AI
         {
             return difficulty switch
             {
-                AIDifficulty.Easy => 1.5f,
-                AIDifficulty.Hard => 0.7f,
+                AIDifficulty.Easy => 1.4f,
+                AIDifficulty.Hard => 0.75f,
                 _ => 1f
             };
         }
@@ -61,24 +59,24 @@ namespace EmpiresRTS.AI
         private void MakeDecision()
         {
             RefreshState();
+            if (townCenter == null) return;
 
-            if (townCenter == null)
-                return;
+            int idle = CountIdleVillagers();
+            if (idle > 0)
+                AssignIdleVillagers();
 
             if (villagers.Count < targetVillagerCount)
-            {
                 TryTrainVillager();
-                return;
-            }
 
-            if (aiPlayer.GetResource(ResourceType.Food) < 100)
-                AssignVillagersToResource(ResourceType.Food);
-            else if (aiPlayer.GetResource(ResourceType.Wood) < 150)
+            if (aiPlayer.GetResource(ResourceType.Wood) < 120 && CountGathering(ResourceType.Wood) == 0)
                 AssignVillagersToResource(ResourceType.Wood);
-            else if (aiPlayer.GetResource(ResourceType.Gold) < 100)
+            else if (aiPlayer.GetResource(ResourceType.Food) < 100 && CountGathering(ResourceType.Food) == 0)
+                AssignVillagersToResource(ResourceType.Food);
+            else if (aiPlayer.GetResource(ResourceType.Gold) < 80 && CountGathering(ResourceType.Gold) == 0)
                 AssignVillagersToResource(ResourceType.Gold);
-            else
-                TryMilitaryProduction();
+
+            TryBuildEconomy();
+            TryMilitaryProduction();
         }
 
         private void RefreshState()
@@ -89,7 +87,7 @@ namespace EmpiresRTS.AI
             foreach (var building in gameManager.AllBuildings)
             {
                 if (building == null || building.Owner != aiPlayer) continue;
-                if (building.Data.buildingType == BuildingType.TownCenter)
+                if (building.Data != null && building.Data.buildingType == BuildingType.TownCenter)
                     townCenter = building;
             }
 
@@ -101,33 +99,79 @@ namespace EmpiresRTS.AI
             }
         }
 
+        private int CountIdleVillagers()
+        {
+            int n = 0;
+            foreach (var v in villagers)
+                if (v.IsIdle) n++;
+            return n;
+        }
+
+        private int CountGathering(ResourceType type)
+        {
+            int n = 0;
+            foreach (var v in villagers)
+                if (!v.IsIdle && v.State == VillagerState.Gathering) n++;
+            return n;
+        }
+
+        private void AssignIdleVillagers()
+        {
+            ResourceType want = ResourceType.Wood;
+            if (aiPlayer.GetResource(ResourceType.Food) < aiPlayer.GetResource(ResourceType.Wood))
+                want = ResourceType.Food;
+            AssignVillagersToResource(want);
+        }
+
         private void TryTrainVillager()
         {
-            var unitData = gameManager.Database?.GetUnitData(UnitType.Villager);
-            if (unitData == null) return;
+            var unitData = UnitFactory.GetUnitData(UnitType.Villager);
             townCenter.TryQueueUnit(unitData);
         }
 
         private void AssignVillagersToResource(ResourceType type)
         {
-            var node = ResourceManager.Instance?.FindNearestNode(
-                townCenter.transform.position, type);
-
+            var node = ResourceManager.Instance?.FindNearestNode(townCenter.transform.position, type, 120f);
             if (node == null) return;
 
             foreach (var villager in villagers)
             {
-                if (villager.State == VillagerState.Idle)
+                if (villager.IsIdle)
                     villager.GatherFrom(node);
             }
         }
 
+        private void TryBuildEconomy()
+        {
+            if (!HasBuilding(BuildingType.LumberCamp) && aiPlayer.GetResource(ResourceType.Wood) >= 100)
+                TryBuildStructure(BuildingType.LumberCamp);
+            else if (!HasBuilding(BuildingType.Mill) && aiPlayer.GetResource(ResourceType.Wood) >= 100)
+                TryBuildStructure(BuildingType.Mill);
+            else if (!HasBuilding(BuildingType.MiningCamp) && aiPlayer.GetResource(ResourceType.Wood) >= 100)
+                TryBuildStructure(BuildingType.MiningCamp);
+            else if (!HasBuilding(BuildingType.House) && aiPlayer.GetResource(ResourceType.Wood) >= 30)
+                TryBuildStructure(BuildingType.House);
+        }
+
+        private bool HasBuilding(BuildingType type)
+        {
+            foreach (var b in gameManager.AllBuildings)
+            {
+                if (b != null && b.Owner == aiPlayer && b.Data != null && b.Data.buildingType == type && b.IsConstructed)
+                    return true;
+            }
+            return false;
+        }
+
         private void TryMilitaryProduction()
         {
+            if (aiPlayer.CurrentAge < AgeType.Feudal) return;
+
             Building barracks = null;
             foreach (var building in gameManager.AllBuildings)
             {
-                if (building.Owner == aiPlayer && building.Data.buildingType == BuildingType.Barracks)
+                if (building.Owner == aiPlayer && building.Data != null &&
+                    building.Data.buildingType == BuildingType.Barracks && building.IsConstructed)
                 {
                     barracks = building;
                     break;
@@ -136,7 +180,8 @@ namespace EmpiresRTS.AI
 
             if (barracks == null)
             {
-                TryBuildStructure(BuildingType.Barracks);
+                if (aiPlayer.GetResource(ResourceType.Wood) >= 175)
+                    TryBuildStructure(BuildingType.Barracks);
                 return;
             }
 
@@ -147,31 +192,30 @@ namespace EmpiresRTS.AI
                     militaryCount++;
             }
 
-            if (militaryCount >= targetMilitaryCount)
+            if (militaryCount >= 8)
             {
                 LaunchAttack();
                 return;
             }
 
-            var militiaData = gameManager.Database?.GetUnitData(UnitType.Militia);
-            if (militiaData != null)
-                barracks.TryQueueUnit(militiaData);
+            var militiaData = UnitFactory.GetUnitData(UnitType.Militia);
+            barracks.TryQueueUnit(militiaData);
         }
 
         private void TryBuildStructure(BuildingType type)
         {
-            var data = gameManager.Database?.GetBuildingData(type);
+            var data = BuildingFactory.GetBuildingData(type);
             if (data == null || !aiPlayer.CanAfford(data.GetCosts())) return;
 
-            Vector3 buildPos = townCenter.transform.position + Random.insideUnitSphere * 10f;
-            buildPos.y = 0f;
+            Vector3 buildPos = MapSettings.ClampToPlayable(
+                townCenter.transform.position + new Vector3(Random.Range(-18f, 18f), 0, Random.Range(-18f, 18f)));
 
             aiPlayer.SpendResources(data.GetCosts());
             var building = BuildingFactory.CreateBuilding(type, buildPos, aiPlayer, startBuilt: false);
 
             foreach (var villager in villagers)
             {
-                if (villager.State == VillagerState.Idle)
+                if (villager.IsIdle)
                 {
                     villager.BuildAt(building);
                     break;
@@ -187,7 +231,6 @@ namespace EmpiresRTS.AI
             foreach (var unit in gameManager.AllUnits)
             {
                 if (unit == null || !unit.IsAlive || unit.Owner == aiPlayer) continue;
-
                 float dist = Vector3.Distance(townCenter.transform.position, unit.transform.position);
                 if (dist < nearestDist)
                 {

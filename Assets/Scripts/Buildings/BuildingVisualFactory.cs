@@ -13,8 +13,8 @@ namespace EmpiresRTS.Buildings
                 case BuildingType.TownCenter: return CreateTownCenter(owner);
                 case BuildingType.House: return CreateHouse(owner);
                 case BuildingType.Barracks: return CreateBarracks(owner);
-                case BuildingType.LumberCamp: return CreateCamp(owner, new Color(0.5f, 0.35f, 0.2f), "LumberCamp", MaterialHelper.TextureKind.Wood);
-                case BuildingType.MiningCamp: return CreateCamp(owner, new Color(0.5f, 0.5f, 0.55f), "MiningCamp", MaterialHelper.TextureKind.Stone);
+                case BuildingType.LumberCamp: return CreateLumberCamp(owner);
+                case BuildingType.MiningCamp: return CreateMiningCamp(owner);
                 case BuildingType.Mill: return CreateMill(owner);
                 case BuildingType.ArcheryRange: return CreateArcheryRange(owner);
                 case BuildingType.Stable: return CreateStable(owner);
@@ -53,6 +53,32 @@ namespace EmpiresRTS.Buildings
             CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.2f, 2.05f), new Vector3(1.6f, 2.4f, 0.2f), new Color(0.1f, 0.08f, 0.06f), MaterialHelper.TextureKind.Wood);
             CreatePart(root, PrimitiveType.Cube, new Vector3(2.6f, 2.2f, 0), new Vector3(0.25f, 3f, 0.25f), owner.PlayerColor, MaterialHelper.TextureKind.Wood);
             AddCollider(root, new Vector3(5.5f, 4.2f, 4.5f));
+            return root;
+        }
+
+        private static GameObject CreateLumberCamp(Player owner)
+        {
+            var root = new GameObject("LumberCamp");
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 0.8f, 0), new Vector3(4.5f, 1.6f, 3.5f), new Color(0.48f, 0.32f, 0.18f), MaterialHelper.TextureKind.Wood);
+            for (int i = 0; i < 3; i++)
+            {
+                CreatePart(root, PrimitiveType.Cylinder, new Vector3(-1.5f + i * 1.5f, 0.6f, 1.8f),
+                    new Vector3(0.25f, 0.5f, 0.25f), new Color(0.4f, 0.25f, 0.12f), MaterialHelper.TextureKind.Bark);
+            }
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 2.2f, 0), new Vector3(3f, 0.15f, 2.5f), new Color(0.55f, 0.42f, 0.25f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(1.8f, 1.5f, 0), new Vector3(0.15f, 2f, 0.15f), new Color(0.5f, 0.35f, 0.15f), MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(5f, 3f, 4f));
+            return root;
+        }
+
+        private static GameObject CreateMiningCamp(Player owner)
+        {
+            var root = new GameObject("MiningCamp");
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1f, 0), new Vector3(4.2f, 2f, 3.5f), new Color(0.5f, 0.52f, 0.55f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 2.4f, 0), new Vector3(4.8f, 0.5f, 4f), new Color(0.38f, 0.14f, 0.1f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(-1.5f, 1.2f, 1.6f), new Vector3(1f, 0.8f, 0.6f), new Color(0.92f, 0.78f, 0.15f), MaterialHelper.TextureKind.Gold);
+            CreatePart(root, PrimitiveType.Cylinder, new Vector3(1.5f, 0.5f, -1f), new Vector3(0.6f, 0.4f, 0.6f), new Color(0.45f, 0.28f, 0.12f), MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(5f, 3.2f, 4.2f));
             return root;
         }
 

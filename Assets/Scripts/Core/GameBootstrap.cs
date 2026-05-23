@@ -117,7 +117,7 @@ namespace EmpiresRTS.Core
       var ui = new GameObject("UI");
       ui.AddComponent<MobileUI>();
 
-      ResourceManager.Instance.SpawnResourceNodes(mapRoot, 4);
+      ResourceManager.Instance.SpawnResourceNodes(mapRoot, 6);
       SpawnPlayers(mapRoot);
 
       rtsCam.FocusOn(playerSpawn);
@@ -135,7 +135,11 @@ namespace EmpiresRTS.Core
         sun.transform.rotation = Quaternion.Euler(50, -30, 0);
       }
       RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.62f);
-      RenderSettings.fog = false;
+      RenderSettings.fog = true;
+      RenderSettings.fogMode = FogMode.Linear;
+      RenderSettings.fogColor = new Color(0.55f, 0.68f, 0.82f);
+      RenderSettings.fogStartDistance = MapSettings.PlayableRadius * 0.85f;
+      RenderSettings.fogEndDistance = MapSettings.VisualRadius * 0.95f;
       QualitySettings.shadows = ShadowQuality.Disable;
     }
 

@@ -12,61 +12,95 @@ namespace EmpiresRTS.Core
             var mapRoot = new GameObject("VisualMap").transform;
             mapRoot.SetParent(parent);
 
-            CreateTerrain(mapRoot);
+            CreateInfiniteTerrain(mapRoot);
+            CreatePlayableBorder(mapRoot);
             CreateDecorations(mapRoot);
             CreateWater(mapRoot);
             return mapRoot;
         }
 
-        private static void CreateTerrain(Transform parent)
+        private static void CreateInfiniteTerrain(Transform parent)
         {
+            float r = MapSettings.VisualRadius;
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Terrain";
+            ground.name = "InfiniteTerrain";
             ground.transform.SetParent(parent);
-            ground.transform.localScale = new Vector3(15, 1, 15);
-            MaterialHelper.ApplyTexture(ground, new Color(0.28f, 0.52f, 0.22f), MaterialHelper.TextureKind.Grass);
+            ground.transform.localScale = new Vector3(r / 5f, 1, r / 5f);
+            MaterialHelper.ApplyTexture(ground, new Color(0.26f, 0.5f, 0.2f), MaterialHelper.TextureKind.Grass);
 
-            int patchCount = Application.isMobilePlatform ? 18 : 45;
+            // Uzak alan — daha koyu cimen (sonsuz hissi)
+            for (int ring = 0; ring < 3; ring++)
+            {
+                var outer = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                outer.name = "OuterGrass_" + ring;
+                outer.transform.SetParent(parent);
+                float scale = (r + 40f + ring * 60f) / 5f;
+                outer.transform.localScale = new Vector3(scale, 1, scale);
+                outer.transform.position = new Vector3(0, -0.01f - ring * 0.005f, 0);
+                MaterialHelper.ApplyTexture(outer, new Color(0.18f, 0.42f, 0.15f), MaterialHelper.TextureKind.Grass);
+                RemoveCollider(outer);
+            }
+
+            int patchCount = Application.isMobilePlatform ? 35 : 70;
             for (int i = 0; i < patchCount; i++)
             {
+                Vector3 pos = new Vector3(Random.Range(-r, r), 0.02f, Random.Range(-r, r));
                 var patch = GameObject.CreatePrimitive(PrimitiveType.Plane);
                 patch.name = "GrassPatch";
                 patch.transform.SetParent(parent);
-                patch.transform.localScale = new Vector3(Random.Range(0.6f, 2.2f), 1, Random.Range(0.6f, 2.2f));
-                patch.transform.position = new Vector3(
-                    Random.Range(-60f, 60f), 0.02f, Random.Range(-60f, 60f));
+                patch.transform.localScale = new Vector3(Random.Range(0.8f, 3f), 1, Random.Range(0.8f, 3f));
+                patch.transform.position = pos;
                 patch.transform.rotation = Quaternion.Euler(0, Random.Range(0, 360f), 0);
-                MaterialHelper.ApplyTexture(patch, new Color(0.2f + Random.Range(0f, 0.08f), 0.48f, 0.16f),
-                    MaterialHelper.TextureKind.Grass);
+                MaterialHelper.ApplyTexture(patch, new Color(0.2f, 0.48f, 0.16f), MaterialHelper.TextureKind.Grass);
                 RemoveCollider(patch);
             }
+        }
 
-            for (int i = 0; i < 10; i++)
+        private static void CreatePlayableBorder(Transform parent)
+        {
+            float r = MapSettings.PlayableRadius;
+            int segments = 48;
+            for (int i = 0; i < segments; i++)
             {
-                var path = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                path.name = "Path";
-                path.transform.SetParent(parent);
-                path.transform.localScale = new Vector3(Random.Range(1.2f, 3.5f), 1, Random.Range(5f, 10f));
-                path.transform.position = new Vector3(Random.Range(-45f, 45f), 0.03f, Random.Range(-45f, 45f));
-                path.transform.rotation = Quaternion.Euler(0, Random.Range(0, 360f), 0);
-                MaterialHelper.ApplyTexture(path, new Color(0.55f, 0.42f, 0.28f), MaterialHelper.TextureKind.Dirt);
-                RemoveCollider(path);
+                float a0 = i * Mathf.PI * 2f / segments;
+                float a1 = (i + 1) * Mathf.PI * 2f / segments;
+                var p0 = new Vector3(Mathf.Cos(a0) * r, 0.05f, Mathf.Sin(a0) * r);
+                var p1 = new Vector3(Mathf.Cos(a1) * r, 0.05f, Mathf.Sin(a1) * r);
+                var mid = (p0 + p1) * 0.5f;
+                var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                post.name = "BorderPost";
+                post.transform.SetParent(parent);
+                post.transform.position = mid;
+                post.transform.localScale = new Vector3(0.4f, 1.2f, 0.4f);
+                post.transform.LookAt(p1);
+                MaterialHelper.ApplyTexture(post, new Color(0.55f, 0.48f, 0.35f), MaterialHelper.TextureKind.Wood);
+                RemoveCollider(post);
             }
+
+            var sign = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            sign.name = "PlayableZoneMarker";
+            sign.transform.SetParent(parent);
+            sign.transform.position = new Vector3(0, 0.5f, r - 3f);
+            sign.transform.localScale = new Vector3(8f, 1f, 0.3f);
+            MaterialHelper.ApplyColor(sign, new Color(0.85f, 0.75f, 0.2f, 0.7f));
+            RemoveCollider(sign);
         }
 
         private static void CreateDecorations(Transform parent)
         {
-            int treeCount = Application.isMobilePlatform ? 28 : 55;
+            float vr = MapSettings.VisualRadius;
+            int treeCount = Application.isMobilePlatform ? 40 : 80;
             for (int i = 0; i < treeCount; i++)
             {
-                Vector3 pos = new Vector3(Random.Range(-65f, 65f), 0, Random.Range(-65f, 65f));
+                Vector3 pos = new Vector3(Random.Range(-vr, vr), 0, Random.Range(-vr, vr));
                 if (pos.magnitude < 14f) continue;
                 CreateTree(parent, pos);
             }
 
-            for (int i = 0; i < 24; i++)
+            for (int i = 0; i < 30; i++)
             {
-                Vector3 pos = new Vector3(Random.Range(-65f, 65f), 0, Random.Range(-65f, 65f));
+                Vector3 pos = new Vector3(Random.Range(-vr, vr), 0, Random.Range(-vr, vr));
+                if (pos.magnitude < MapSettings.PlayableRadius) continue;
                 CreateRock(parent, pos, new Color(0.52f, 0.54f, 0.56f), Random.Range(0.7f, 1.4f));
             }
         }
@@ -130,6 +164,44 @@ namespace EmpiresRTS.Core
             col.center = new Vector3(0, scale * 0.35f, 0);
             col.radius = scale * 0.6f;
             return rock;
+        }
+
+        public static GameObject CreateStoneQuarry(Transform parent, Vector3 position)
+        {
+            var quarry = new GameObject("StoneQuarry");
+            quarry.transform.SetParent(parent);
+            quarry.transform.position = position;
+
+            var hill = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            hill.transform.SetParent(quarry.transform);
+            hill.transform.localScale = new Vector3(4f, 2f, 3.5f);
+            hill.transform.localPosition = new Vector3(0, 1f, 0);
+            hill.transform.rotation = Quaternion.Euler(0, 20f, 0);
+            MaterialHelper.ApplyTexture(hill, new Color(0.48f, 0.5f, 0.53f), MaterialHelper.TextureKind.Stone);
+
+            for (int i = 0; i < 5; i++)
+            {
+                var slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                slab.transform.SetParent(quarry.transform);
+                slab.transform.localScale = new Vector3(0.8f, 0.3f, 0.6f);
+                slab.transform.localPosition = new Vector3(-1.2f + i * 0.6f, 2.2f, 0.5f);
+                slab.transform.rotation = Quaternion.Euler(Random.Range(-10f, 10f), Random.Range(0, 360f), Random.Range(-8f, 8f));
+                MaterialHelper.ApplyTexture(slab, new Color(0.55f, 0.57f, 0.6f), MaterialHelper.TextureKind.Stone);
+                RemoveCollider(slab);
+            }
+
+            var cart = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cart.transform.SetParent(quarry.transform);
+            cart.transform.localScale = new Vector3(1.2f, 0.5f, 0.8f);
+            cart.transform.localPosition = new Vector3(2f, 0.25f, 1.5f);
+            MaterialHelper.ApplyTexture(cart, new Color(0.45f, 0.28f, 0.12f), MaterialHelper.TextureKind.Wood);
+            RemoveCollider(cart);
+            RemoveCollider(hill);
+
+            var col = quarry.AddComponent<BoxCollider>();
+            col.center = new Vector3(0, 1.2f, 0);
+            col.size = new Vector3(4.5f, 2.5f, 4f);
+            return quarry;
         }
 
         public static GameObject CreateGoldMine(Transform parent, Vector3 position)

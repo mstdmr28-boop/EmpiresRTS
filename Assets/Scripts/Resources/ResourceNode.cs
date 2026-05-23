@@ -13,7 +13,9 @@ namespace EmpiresRTS.Resources
         public ResourceType Type => resourceType;
         public int Remaining => remainingAmount;
         public bool IsDepleted => remainingAmount <= 0;
-        public Vector3 GatherPosition => transform.position;
+        public Vector3 GatherPosition => transform.position + gatherOffset;
+
+        [SerializeField] private Vector3 gatherOffset = Vector3.zero;
 
         private void Awake()
         {
@@ -38,6 +40,9 @@ namespace EmpiresRTS.Resources
             resourceType = type;
             totalAmount = amount;
             remainingAmount = amount;
+            gatherOffset = type == ResourceType.Wood
+                ? new Vector3(0, 0, 1.2f)
+                : Vector3.zero;
             gameObject.SetActive(true);
         }
     }

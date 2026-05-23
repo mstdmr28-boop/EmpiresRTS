@@ -132,6 +132,9 @@ namespace EmpiresRTS.Buildings
 
         private bool IsValidPlacement(Vector3 position)
         {
+            if (!MapSettings.IsInsidePlayable(position))
+                return false;
+
             var halfExtents = new Vector3(pendingBuilding.size.x, 1f, pendingBuilding.size.y);
             return !Physics.CheckBox(position + Vector3.up, halfExtents);
         }

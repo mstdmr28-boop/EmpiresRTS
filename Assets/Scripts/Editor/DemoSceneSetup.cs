@@ -31,8 +31,8 @@ namespace EmpiresRTS.Editor
         }
 
         // Kisa yol: Gradle Windows'ta uzun yolda "compression failed" verebiliyor
-        private const string AndroidApkShortPath = "C:/EmpiresBuild/EmpiresRTS_v0.4.0_arm64.apk";
-        private const string AndroidApkProjectPath = "Builds/Android/EmpiresRTS_v0.4.0_arm64.apk";
+        private const string AndroidApkShortPath = "C:/EmpiresBuild/EmpiresRTS_v0.4.1_arm64.apk";
+        private const string AndroidApkProjectPath = "Builds/Android/EmpiresRTS_v0.4.1_arm64.apk";
 
         [MenuItem("EmpiresRTS/Build Android APK (Mobil)")]
         public static void BuildAndroidApk()
@@ -75,7 +75,7 @@ namespace EmpiresRTS.Editor
 
             PlayerSettings.companyName = "EmpiresRTS";
             PlayerSettings.productName = "EmpiresRTS";
-            PlayerSettings.bundleVersion = "0.4.0";
+            PlayerSettings.bundleVersion = "0.4.1";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, AndroidPackage);
 
             // IL2CPP + ARM64 = modern Android (14/15) zorunlu
@@ -84,7 +84,7 @@ namespace EmpiresRTS.Editor
 
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)33;
-            PlayerSettings.Android.bundleVersionCode = 7;
+            PlayerSettings.Android.bundleVersionCode = 8;
 
             PlayerSettings.SplashScreen.showUnityLogo = false;
 
@@ -99,7 +99,7 @@ namespace EmpiresRTS.Editor
 
             AndroidIconGenerator.GenerateIcon();
 
-            Debug.Log("Android v0.4.0: IL2CPP + ARM64 + mobil UI");
+            Debug.Log("Android v0.4.1: kaynak toplama + AI + harita duzeltmeleri");
         }
 
         private static void BuildPlayer(BuildTarget target, string outputPath)

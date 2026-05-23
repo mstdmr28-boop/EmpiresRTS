@@ -85,8 +85,8 @@ namespace EmpiresRTS.Resources
             for (int i = 0; i < count; i++)
             {
                 Vector3 pos = RandomPosition();
-                var rock = MapVisualGenerator.CreateRock(parent, pos, new Color(0.5f, 0.52f, 0.55f), Random.Range(1.2f, 2f));
-                var node = rock.AddComponent<ResourceNode>();
+                var quarry = MapVisualGenerator.CreateStoneQuarry(parent, pos);
+                var node = quarry.AddComponent<ResourceNode>();
                 node.Initialize(ResourceType.Stone, Random.Range(350, 700));
                 RegisterNode(node);
             }
@@ -106,9 +106,7 @@ namespace EmpiresRTS.Resources
 
         private static Vector3 RandomPosition()
         {
-            float angle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
-            float radius = Random.Range(12f, 55f);
-            return new Vector3(Mathf.Cos(angle) * radius, 0, Mathf.Sin(angle) * radius);
+            return MapSettings.RandomPlayablePosition(8f);
         }
     }
 }

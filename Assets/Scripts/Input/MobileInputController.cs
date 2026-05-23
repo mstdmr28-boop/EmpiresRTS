@@ -14,8 +14,8 @@ namespace EmpiresRTS.Input
         [SerializeField] private SelectionManager selectionManager;
         [SerializeField] private RTSCamera rtsCamera;
         [SerializeField] private float tapThreshold = 18f;
-        [SerializeField] private float pinchZoomSpeed = 0.8f;
-        [SerializeField] private float dragPanSpeed = 0.22f;
+        [SerializeField] private float pinchZoomSpeed = 1.2f;
+        [SerializeField] private float dragPanSpeed = 0.28f;
 
         private Vector2 touchStart;
         private bool isPanning;
@@ -163,7 +163,8 @@ namespace EmpiresRTS.Input
 
             float delta = dist - lastPinchDistance;
             lastPinchDistance = dist;
-            rtsCamera?.ZoomPinch(delta * pinchZoomSpeed);
+            if (Mathf.Abs(delta) > 0.5f)
+                rtsCamera?.ZoomPinch(delta * pinchZoomSpeed);
         }
     }
 }
