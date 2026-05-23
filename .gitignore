@@ -18,3 +18,7 @@
 *.opendb
 *.VC.db
 .vs/
+build.log
+import.log
+*.log
+commit-msg.txt
