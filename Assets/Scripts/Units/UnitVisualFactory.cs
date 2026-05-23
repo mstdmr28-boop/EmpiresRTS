@@ -1,6 +1,7 @@
 using UnityEngine;
 using EmpiresRTS.Core;
 using EmpiresRTS.Data;
+using EmpiresRTS.Visuals;
 
 namespace EmpiresRTS.Units
 {
@@ -8,6 +9,10 @@ namespace EmpiresRTS.Units
     {
         public static void ApplyVisual(GameObject unitObj, UnitType type, Player owner)
         {
+            // Kenney billboard mobilde yatay beyaz kare olarak gorunuyor — prosedural daha iyi
+            if (!Application.isMobilePlatform && KayKitVisualLibrary.TryApplyBillboardUnit(unitObj, type))
+                return;
+
             switch (type)
             {
                 case UnitType.Villager:

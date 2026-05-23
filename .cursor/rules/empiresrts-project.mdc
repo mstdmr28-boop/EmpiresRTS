@@ -1,0 +1,82 @@
+---
+description: EmpiresRTS proje hafizasi — mimari, surumler, build, bilinen sorunlar
+alwaysApply: true
+---
+
+# EmpiresRTS — Proje Hafizasi
+
+Unity **2020.3.33f1** + C# AoE tarzi RTS (mobil oncelikli).
+Proje yolu: `C:\Users\MesutDemir\EmpiresRTS`
+
+## APK build (Windows)
+
+```powershell
+$env:GRADLE_USER_HOME="C:\EmpiresBuild\gradle"
+$env:TMP="C:\EmpiresBuild\tmp"; $env:TEMP="C:\EmpiresBuild\tmp"
+& "C:\Program Files\Unity\Hub\Editor\2020.3.33f1\Editor\Unity.exe" -batchmode -quit -projectPath C:\Users\MesutDemir\EmpiresRTS -executeMethod EmpiresRTS.Editor.DemoSceneSetup.BuildAndroidApk -logFile C:\EmpiresBuild\build.log
+```
+
+- Cikti: `C:\EmpiresBuild\EmpiresRTS_vX.Y.Z_arm64.apk` (surum `DemoSceneSetup.cs` icinde)
+- Unity Editor acikken batch build calismaz — once kapat
+- Git commit (hook bozuk): `git -c core.hooksPath=NUL commit -m "mesaj"`
+
+## Mimari ozet
+
+| Alan | Dosyalar |
+|------|----------|
+| Giris | `GameBootstrap.cs` — harita, oyuncular, kaynaklar |
+| Harita | `MapSettings`, `MapVisualGenerator`, `WaterZone`, `MapPlacementValidator`, `MountainBlocker` |
+| Mobil UI | `MobileUI.cs`, `BuildingPopupHelper`, `ProceduralIconAtlas` |
+| Input | `MobileInputController` (pinch zoom + 2 parmak alan secimi), `SelectionManager` |
+| Binalar | `BuildingFactory`, `BuildingPlacer`, `BuildingRally`, `ProductionQueue` |
+| Birimler | `Villager`, `MilitaryUnit` (oyuncu auto-aggro yok), `UnitFactory` |
+| Kamera | `RTSCamera` — focus point, pinch: ac=uzaklas |
+| AI | `AIController` — insaat tamamlama oncelikli |
+
+## Harita (v0.9.x)
+
+- `PlayableRadius=165`, `VisualRadius=660`, `CameraPanRadius=540` (3x buyuk)
+- Spawn: oyuncu `(-126,0,-126)`, AI `(126,0,126)`
+- Sinir: **surekli dag sirasi** + arka fon daglari (`MountainBlocker`, gecilemez)
+- Dag etekleri: sik orman + `ResourceManager.SpawnMountainWood` (odun)
+- Su: `WaterZone` x=156, gecilemez; insaat/agac/su uzerine yasak
+- Kaynak: tas=**beyaz noktali** kaya (`TextureKind.StoneMine`), altin=**sari noktali** (`GoldMine`)
+
+## Mobil gorsel
+
+- `VisualSettings.UseKayKit3D => !Application.isMobilePlatform` — mobilde prosedural
+- Golge: `GroundShadow`, mobilde directional shadow kapali
+- KayKit Android'de gorunmuyordu — prosedural fallback kullan
+
+## Oyuncu kontrolleri (mobil)
+
+1. Isci dokun → gorev menusu
+2. Bina dokun → tip paneli (uretim, flama)
+3. Asker dokun → dusmana dokun=saldir, bos yere=hareket
+4. Iki parmak: pinch=zoom (secim karismasin), paralel surukle=alan secimi
+5. TC/bina paneli acikken haritaya dokun → flama
+
+## Surum gecmisi (ozet)
+
+| Surum | Onemli |
+|-------|--------|
+| v0.4.1 | Son git commit (master) |
+| v0.7.x | Prosedural mobil, rally, uretim kuyrugu, AI insaat fix |
+| v0.8.0 | Su/dag kurallari, tum bina panelleri |
+| v0.9.0 | 3x harita, asker komutlari, alan secimi |
+| v0.9.1 | Zoom fix, gercekci dag sirasi, maden gorselleri |
+
+**Guncel APK:** v0.9.1 — commit edilmemis degisiklikler olabilir; `git status` kontrol et.
+
+## Bilinen sorunlar
+
+- Unity batch build: proje acikken lock
+- Android Gradle: kisa yol `C:\EmpiresBuild\` kullan
+- KayKit mobilde kullanma
+- `playerControlled` MilitaryUnit'de uyari (kullanilmiyor)
+
+## Yeni ozellik eklerken
+
+- Mevcut convention'lara uy (`MaterialHelper`, `MapPlacementValidator`)
+- Mobil: `PlatformHelper.UseMobileControls`
+- Scope minimal tut; gereksiz refactor yapma

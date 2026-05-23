@@ -11,6 +11,7 @@ namespace EmpiresRTS.Data
         ArcheryRange,
         Stable,
         WatchTower,
-        Wall
+        Wall,
+        Castle
     }
 }

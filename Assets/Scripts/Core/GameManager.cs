@@ -58,11 +58,13 @@ namespace EmpiresRTS.Core
         private void OnEnable()
         {
             GameEvents.OnPlayerDefeated += HandlePlayerDefeated;
+            GameEvents.OnBuildingPlaced += HandleBuildingPlaced;
         }
 
         private void OnDisable()
         {
             GameEvents.OnPlayerDefeated -= HandlePlayerDefeated;
+            GameEvents.OnBuildingPlaced -= HandleBuildingPlaced;
         }
 
         private void InitializeGame()
@@ -95,7 +97,37 @@ namespace EmpiresRTS.Core
                         ai = player.gameObject.AddComponent<AIController>();
                     ai.Initialize(player, this);
                 }
+                RefreshPlayerPopulation(player);
             }
+        }
+
+        private void HandleBuildingPlaced(Building building)
+        {
+            if (building?.Owner != null)
+                RefreshPlayerPopulation(building.Owner);
+        }
+
+        public void RefreshPlayerPopulation(Player player)
+        {
+            if (player == null) return;
+
+            int pop = 0;
+            foreach (var unit in allUnits)
+            {
+                if (unit != null && unit.Owner == player)
+                    pop++;
+            }
+
+            int cap = 0;
+            foreach (var building in allBuildings)
+            {
+                if (building == null || building.Owner != player || !building.IsConstructed || building.Data == null)
+                    continue;
+                cap += building.Data.providesPopulation;
+            }
+            if (cap < 5) cap = 5;
+
+            player.SetPopulation(pop, cap);
         }
 
         private void SetupDefaultPlayers()
@@ -135,11 +167,16 @@ namespace EmpiresRTS.Core
         {
             if (!allUnits.Contains(unit))
                 allUnits.Add(unit);
+            if (unit?.Owner != null)
+                RefreshPlayerPopulation(unit.Owner);
         }
 
         public void UnregisterUnit(Unit unit)
         {
+            var owner = unit?.Owner;
             allUnits.Remove(unit);
+            if (owner != null)
+                RefreshPlayerPopulation(owner);
             CheckVictoryConditions();
         }
 

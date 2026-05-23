@@ -1,12 +1,49 @@
 using UnityEngine;
 using EmpiresRTS.Core;
 using EmpiresRTS.Data;
+using EmpiresRTS.Visuals;
 
 namespace EmpiresRTS.Buildings
 {
     public static class BuildingVisualFactory
     {
         public static GameObject CreateVisual(BuildingType type, Player owner)
+        {
+            GameObject visual = null;
+
+            if (VisualSettings.UseKayKit3D)
+            {
+                var kayKit = KayKitVisualLibrary.TrySpawnBuilding(type, owner);
+                if (kayKit != null && IsRenderable(kayKit))
+                {
+                    AddColliderForType(kayKit, type);
+                    visual = kayKit;
+                }
+                else if (kayKit != null)
+                {
+                    Object.Destroy(kayKit);
+                }
+            }
+
+            if (visual == null)
+            {
+                visual = CreateProcedural(type, owner);
+            }
+
+            float shadowR = type switch
+            {
+                BuildingType.TownCenter => 3.2f,
+                BuildingType.Castle => 3.2f,
+                BuildingType.House => 1.6f,
+                BuildingType.Wall => 1.0f,
+                _ => 2.2f,
+            };
+            GroundShadow.Attach(visual.transform, shadowR);
+
+            return visual;
+        }
+
+        private static GameObject CreateProcedural(BuildingType type, Player owner)
         {
             switch (type)
             {
@@ -18,8 +55,30 @@ namespace EmpiresRTS.Buildings
                 case BuildingType.Mill: return CreateMill(owner);
                 case BuildingType.ArcheryRange: return CreateArcheryRange(owner);
                 case BuildingType.Stable: return CreateStable(owner);
+                case BuildingType.Wall: return CreateWall(owner);
+                case BuildingType.WatchTower: return CreateWatchTower(owner);
+                case BuildingType.Castle: return CreateCastle(owner);
                 default: return CreateGeneric(owner, type.ToString());
             }
+        }
+
+        private static void AddColliderForType(GameObject root, BuildingType type)
+        {
+            if (root.GetComponent<Collider>() != null) return;
+
+            Vector3 size = type switch
+            {
+                BuildingType.TownCenter => new Vector3(7, 5, 7),
+                BuildingType.Castle => new Vector3(7, 6, 7),
+                BuildingType.House => new Vector3(3.5f, 3, 3.5f),
+                BuildingType.Wall => new Vector3(2.2f, 2.4f, 0.8f),
+                BuildingType.WatchTower => new Vector3(3, 5, 3),
+                _ => new Vector3(5, 4, 5),
+            };
+
+            var col = root.AddComponent<BoxCollider>();
+            col.center = new Vector3(0, size.y * 0.5f, 0);
+            col.size = size;
         }
 
         private static GameObject CreateTownCenter(Player owner)
@@ -125,6 +184,38 @@ namespace EmpiresRTS.Buildings
             return root;
         }
 
+        private static GameObject CreateWall(Player owner)
+        {
+            var root = new GameObject("Wall");
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 0.9f, 0), new Vector3(2f, 1.8f, 0.6f), new Color(0.52f, 0.5f, 0.48f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 2.1f, 0), new Vector3(2.2f, 0.35f, 0.7f), Tint(owner.PlayerColor, 0.5f), MaterialHelper.TextureKind.Stone);
+            AddCollider(root, new Vector3(2.2f, 2.4f, 0.8f));
+            return root;
+        }
+
+        private static GameObject CreateWatchTower(Player owner)
+        {
+            var root = new GameObject("WatchTower");
+            CreatePart(root, PrimitiveType.Cylinder, new Vector3(0, 1.8f, 0), new Vector3(2.2f, 3.6f, 2.2f), new Color(0.48f, 0.46f, 0.44f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 3.8f, 0), new Vector3(2.8f, 0.5f, 2.8f), new Color(0.38f, 0.14f, 0.1f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 4.5f, 0.9f), new Vector3(0.5f, 0.8f, 0.15f), new Color(0.12f, 0.08f, 0.06f), MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(3f, 5f, 3f));
+            return root;
+        }
+
+        private static GameObject CreateCastle(Player owner)
+        {
+            var root = new GameObject("Castle");
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.2f, 0), new Vector3(6.5f, 2.4f, 6.5f), new Color(0.5f, 0.48f, 0.46f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(-2.8f, 3.2f, -2.8f), new Vector3(1.8f, 4f, 1.8f), Tint(owner.PlayerColor, 0.55f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(2.8f, 3.2f, -2.8f), new Vector3(1.8f, 4f, 1.8f), Tint(owner.PlayerColor, 0.55f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(-2.8f, 3.2f, 2.8f), new Vector3(1.8f, 4f, 1.8f), Tint(owner.PlayerColor, 0.55f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(2.8f, 3.2f, 2.8f), new Vector3(1.8f, 4f, 1.8f), Tint(owner.PlayerColor, 0.55f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 4.5f, 0), new Vector3(4f, 1.2f, 4f), new Color(0.35f, 0.12f, 0.08f), MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(7f, 6f, 7f));
+            return root;
+        }
+
         private static GameObject CreateGeneric(Player owner, string name)
         {
             var root = new GameObject(name);
@@ -154,6 +245,23 @@ namespace EmpiresRTS.Buildings
         private static Color Tint(Color c, float factor)
         {
             return new Color(c.r * factor + 0.2f, c.g * factor + 0.2f, c.b * factor + 0.2f);
+        }
+
+        /// <summary>KayKit mesh var ama materyal/bounds yoksa prosedurala dus.</summary>
+        internal static bool IsRenderable(GameObject root)
+        {
+            if (root == null) return false;
+
+            bool hasRenderer = false;
+            foreach (var rend in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (rend == null || !rend.enabled) continue;
+                hasRenderer = true;
+                if (rend.sharedMaterial == null) return false;
+                if (rend.bounds.size.sqrMagnitude < 0.01f) return false;
+            }
+
+            return hasRenderer;
         }
     }
 }

@@ -7,9 +7,10 @@ namespace EmpiresRTS.Core
     /// </summary>
     public static class MapSettings
     {
-        public const float PlayableRadius = 55f;
-        public const float VisualRadius = 220f;
-        public const float CameraPanRadius = 180f;
+        public const float PlayableRadius = 165f;
+        public const float VisualRadius = 660f;
+        public const float CameraPanRadius = 540f;
+        public const float MountainSafeMargin = 10f;
 
         public static bool IsInsidePlayable(Vector3 pos)
         {

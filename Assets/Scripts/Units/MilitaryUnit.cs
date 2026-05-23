@@ -6,14 +6,30 @@ namespace EmpiresRTS.Units
 {
     public class MilitaryUnit : Unit
     {
+        private bool playerControlled;
+
         public override void TickUpdate(float delta)
         {
             if (!IsAlive) return;
 
-            if (combatTarget == null)
+            if (Owner != null && Owner.IsAI && combatTarget == null)
                 ScanForEnemies();
 
             base.TickUpdate(delta);
+        }
+
+        public void PlayerMoveTo(Vector3 destination)
+        {
+            playerControlled = true;
+            combatTarget = null;
+            MoveTo(destination);
+        }
+
+        public void PlayerAttack(Unit target)
+        {
+            if (target == null || !target.IsAlive) return;
+            playerControlled = true;
+            Attack(target);
         }
 
         private void ScanForEnemies()

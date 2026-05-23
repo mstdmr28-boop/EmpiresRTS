@@ -3,26 +3,36 @@ using EmpiresRTS.Core;
 using EmpiresRTS.Camera;
 using EmpiresRTS.UI;
 using EmpiresRTS.Buildings;
+using EmpiresRTS.Units;
+using EmpiresRTS.Data;
 
 namespace EmpiresRTS.Input
 {
     /// <summary>
-    /// Mobil: tek parmak surukle = harita gez, iki parmak = zoom, dokun = sec/komut.
+    /// Mobil: tek parmak = gez/sec, iki parmak = zoom veya alan secimi.
     /// </summary>
     public class MobileInputController : MonoBehaviour
     {
         [SerializeField] private SelectionManager selectionManager;
         [SerializeField] private RTSCamera rtsCamera;
         [SerializeField] private float tapThreshold = 18f;
-        [SerializeField] private float pinchZoomSpeed = 1.2f;
+        [SerializeField] private float pinchZoomSpeed = 0.9f;
         [SerializeField] private float dragPanSpeed = 0.28f;
+        [SerializeField] private float boxSelectMinDrag = 36f;
+        [SerializeField] private float pinchDetectDelta = 4f;
 
         private Vector2 touchStart;
         private bool isPanning;
         private bool startedOnUI;
-        private float lastPinchDistance;
-        private float lastTapTime;
-        private Vector2 lastTapPos;
+        private float blockTapUntil;
+
+        private bool twoFingerActive;
+        private Vector2 twoFingerStartA;
+        private Vector2 twoFingerStartB;
+        private float lastTwoFingerDist;
+        private bool twoFingerBoxMode;
+        private bool twoFingerPinchMode;
+        private bool twoFingerModeLocked;
 
         private void Awake()
         {
@@ -37,15 +47,23 @@ namespace EmpiresRTS.Input
             if (!PlatformHelper.UseMobileControls) return;
 
             int touchCount = UnityEngine.Input.touchCount;
-            if (touchCount == 0) return;
+            if (touchCount == 0)
+            {
+                if (twoFingerActive)
+                    EndTwoFingerGesture();
+                twoFingerActive = false;
+                return;
+            }
 
             if (touchCount >= 2)
             {
-                HandlePinchZoom();
-                HandleTwoFingerPan();
+                HandleTwoFingerGesture();
                 isPanning = false;
                 return;
             }
+
+            if (twoFingerActive)
+                EndTwoFingerGesture();
 
             Touch touch = UnityEngine.Input.GetTouch(0);
             if (MobileUI.IsTouchOverUI(touch.position))
@@ -88,83 +106,187 @@ namespace EmpiresRTS.Input
             }
         }
 
+        private void HandleTwoFingerGesture()
+        {
+            Touch t0 = UnityEngine.Input.GetTouch(0);
+            Touch t1 = UnityEngine.Input.GetTouch(1);
+
+            if (MobileUI.IsTouchOverUI(t0.position) || MobileUI.IsTouchOverUI(t1.position))
+                return;
+
+            float currentDist = Vector2.Distance(t0.position, t1.position);
+
+            if (!twoFingerActive)
+            {
+                twoFingerActive = true;
+                twoFingerStartA = t0.position;
+                twoFingerStartB = t1.position;
+                lastTwoFingerDist = currentDist;
+                twoFingerBoxMode = false;
+                twoFingerPinchMode = false;
+                twoFingerModeLocked = false;
+                return;
+            }
+
+            float framePinch = currentDist - lastTwoFingerDist;
+            float dragA = Vector2.Distance(t0.position, twoFingerStartA);
+            float dragB = Vector2.Distance(t1.position, twoFingerStartB);
+
+            if (!twoFingerModeLocked)
+            {
+                if (Mathf.Abs(framePinch) > pinchDetectDelta)
+                {
+                    twoFingerPinchMode = true;
+                    twoFingerModeLocked = true;
+                    selectionManager?.CancelMobileBoxSelect();
+                }
+                else if (dragA > boxSelectMinDrag && dragB > boxSelectMinDrag)
+                {
+                    twoFingerBoxMode = true;
+                    twoFingerModeLocked = true;
+                    selectionManager?.BeginMobileBoxSelect(t0.position, t1.position);
+                }
+            }
+
+            if (twoFingerPinchMode)
+            {
+                if (Mathf.Abs(framePinch) > 0.2f)
+                    rtsCamera?.ZoomPinch(framePinch * pinchZoomSpeed);
+            }
+            else if (twoFingerBoxMode)
+            {
+                selectionManager?.UpdateMobileBoxSelect(t0.position, t1.position);
+            }
+
+            lastTwoFingerDist = currentDist;
+        }
+
+        private void EndTwoFingerGesture()
+        {
+            if (twoFingerBoxMode)
+                selectionManager?.FinishMobileBoxSelect();
+            else
+                selectionManager?.CancelMobileBoxSelect();
+
+            twoFingerActive = false;
+            twoFingerBoxMode = false;
+            twoFingerPinchMode = false;
+            twoFingerModeLocked = false;
+            blockTapUntil = Time.unscaledTime + 0.35f;
+        }
+
         private void HandleTap(Vector2 screenPos)
         {
-            float now = Time.time;
-            if (now - lastTapTime < 0.35f && Vector2.Distance(screenPos, lastTapPos) < 40f)
-            {
-                rtsCamera?.ZoomPinch(-120f);
-                lastTapTime = 0f;
+            if (Time.unscaledTime < blockTapUntil)
                 return;
-            }
-            lastTapTime = now;
-            lastTapPos = screenPos;
 
-            var ray = UnityEngine.Camera.main.ScreenPointToRay(screenPos);
-            if (!Physics.Raycast(ray, out RaycastHit hit, 500f))
+            var placer = FindObjectOfType<BuildingPlacer>();
+            bool placingOrPending = MobileUI.HasPendingMapAction || (placer?.IsPlacing ?? false);
+
+            if (placingOrPending)
             {
-                if (selectionManager.HasSelection)
-                    selectionManager.IssueCommandAtScreenPosition(screenPos);
-                else
-                {
-                    selectionManager.ClearSelection();
-                    MobileUI.ClosePopup();
-                }
+                MobileUI.HandleMapTap(screenPos);
                 return;
             }
 
-            var building = hit.collider.GetComponentInParent<Building>();
-            if (building != null && building.Owner == GameManager.Instance.HumanPlayer)
-            {
-                if (building.Data != null && building.Data.buildingType == Data.BuildingType.TownCenter)
-                {
-                    selectionManager.SelectBuildingAtScreenPosition(screenPos);
-                    return;
-                }
-            }
+            var human = GameManager.Instance?.HumanPlayer;
 
-            var selectable = hit.collider.GetComponentInParent<Selectable>();
-            if (selectable != null && selectable.Owner == GameManager.Instance.HumanPlayer)
+            if (TryFindVillager(screenPos, human, out Villager villager))
             {
-                MobileUI.ClosePopup();
                 selectionManager.ClearSelection();
-                selectionManager.SelectAtScreenPosition(screenPos);
+                selectionManager.SelectUnit(villager.Selectable);
+                MobileUI.ClosePopup();
+                MobileUI.OpenWorkerPopup();
                 return;
             }
+
+            if (TryFindMilitaryUnit(screenPos, human, out MilitaryUnit military))
+            {
+                selectionManager.ClearSelection();
+                selectionManager.SelectUnit(military.Selectable);
+                MobileUI.ClosePopup();
+                return;
+            }
+
+            if (TryFindPlayerBuilding(screenPos, human, out Building playerBuilding))
+            {
+                selectionManager.SelectBuildingAtScreenPosition(screenPos);
+                return;
+            }
+
+            if (MobileUI.TrySetRallyFromMapTap(screenPos))
+                return;
 
             if (selectionManager.HasSelection)
                 selectionManager.IssueCommandAtScreenPosition(screenPos);
-        }
-
-        private void HandleTwoFingerPan()
-        {
-            Touch t0 = UnityEngine.Input.GetTouch(0);
-            Touch t1 = UnityEngine.Input.GetTouch(1);
-
-            if (t0.phase == TouchPhase.Moved || t1.phase == TouchPhase.Moved)
+            else
             {
-                Vector2 avgDelta = (t0.deltaPosition + t1.deltaPosition) * 0.5f;
-                rtsCamera?.Pan(avgDelta * dragPanSpeed * 1.5f);
+                selectionManager.ClearSelection();
+                MobileUI.ClosePopup();
             }
         }
 
-        private void HandlePinchZoom()
+        private static bool TryFindVillager(Vector2 screenPos, Player human, out Villager villager)
         {
-            Touch t0 = UnityEngine.Input.GetTouch(0);
-            Touch t1 = UnityEngine.Input.GetTouch(1);
+            villager = null;
+            if (human == null) return false;
 
-            float dist = Vector2.Distance(t0.position, t1.position);
+            var ray = UnityEngine.Camera.main.ScreenPointToRay(screenPos);
+            var hits = Physics.RaycastAll(ray, 500f);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
-            if (t0.phase == TouchPhase.Began || t1.phase == TouchPhase.Began)
+            foreach (var hit in hits)
             {
-                lastPinchDistance = dist;
-                return;
+                var v = hit.collider.GetComponentInParent<Villager>();
+                if (v != null && v.Owner == human)
+                {
+                    villager = v;
+                    return true;
+                }
             }
+            return false;
+        }
 
-            float delta = dist - lastPinchDistance;
-            lastPinchDistance = dist;
-            if (Mathf.Abs(delta) > 0.5f)
-                rtsCamera?.ZoomPinch(delta * pinchZoomSpeed);
+        private static bool TryFindMilitaryUnit(Vector2 screenPos, Player human, out MilitaryUnit military)
+        {
+            military = null;
+            if (human == null) return false;
+
+            var ray = UnityEngine.Camera.main.ScreenPointToRay(screenPos);
+            var hits = Physics.RaycastAll(ray, 500f);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (var hit in hits)
+            {
+                var m = hit.collider.GetComponentInParent<MilitaryUnit>();
+                if (m != null && m.Owner == human)
+                {
+                    military = m;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool TryFindPlayerBuilding(Vector2 screenPos, Player human, out Building building)
+        {
+            building = null;
+            if (human == null) return false;
+
+            var ray = UnityEngine.Camera.main.ScreenPointToRay(screenPos);
+            var hits = Physics.RaycastAll(ray, 500f);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (var hit in hits)
+            {
+                var b = hit.collider.GetComponentInParent<Building>();
+                if (b != null && b.Owner == human)
+                {
+                    building = b;
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

@@ -51,6 +51,9 @@ namespace EmpiresRTS.UI
                 case BuildingType.Barracks: return "Kisla";
                 case BuildingType.ArcheryRange: return "Okcu";
                 case BuildingType.Stable: return "Ahir";
+                case BuildingType.Wall: return "Sur";
+                case BuildingType.WatchTower: return "Okcu Kulesi";
+                case BuildingType.Castle: return "Kale";
                 default: return type.ToString();
             }
         }

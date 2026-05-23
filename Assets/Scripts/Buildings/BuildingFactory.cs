@@ -12,7 +12,8 @@ namespace EmpiresRTS.Buildings
 
             var visual = BuildingVisualFactory.CreateVisual(type, owner);
             visual.name = $"{type}_{owner.PlayerName}";
-            visual.transform.position = new Vector3(position.x, 0, position.z);
+            float groundY = visual.transform.position.y;
+            visual.transform.position = new Vector3(position.x, groundY, position.z);
 
             if (visual.GetComponent<Selectable>() == null)
                 visual.AddComponent<Selectable>();
@@ -28,7 +29,17 @@ namespace EmpiresRTS.Buildings
             if (type == BuildingType.TownCenter && visual.GetComponent<AgeAdvancement>() == null)
                 visual.AddComponent<AgeAdvancement>();
 
+            if (HasRallyPoint(type) && visual.GetComponent<BuildingRally>() == null)
+                visual.AddComponent<BuildingRally>();
+
             return building;
+        }
+
+        private static bool HasRallyPoint(BuildingType type)
+        {
+            return type == BuildingType.TownCenter || type == BuildingType.Barracks ||
+                   type == BuildingType.ArcheryRange || type == BuildingType.Stable ||
+                   type == BuildingType.Castle;
         }
 
         public static BuildingData GetBuildingData(BuildingType type)
@@ -46,12 +57,13 @@ namespace EmpiresRTS.Buildings
             data.buildingType = type;
             data.displayName = type.ToString();
             data.maxHealth = 200;
-            data.buildTime = 30f;
+            data.buildTime = 10f;
             data.size = Vector2Int.one;
 
             switch (type)
             {
                 case BuildingType.TownCenter:
+                    data.buildTime = 30f;
                     data.maxHealth = 500;
                     data.size = new Vector2Int(3, 3);
                     data.canTrainUnits = true;
@@ -67,7 +79,7 @@ namespace EmpiresRTS.Buildings
                 case BuildingType.House:
                     data.providesPopulation = 5;
                     data.woodCost = 30;
-                    data.buildTime = 15f;
+                    data.buildTime = 5f;
                     break;
                 case BuildingType.Barracks:
                     data.canTrainUnits = true;
@@ -75,18 +87,22 @@ namespace EmpiresRTS.Buildings
                     data.woodCost = 175;
                     data.requiredAge = AgeType.Feudal;
                     data.size = new Vector2Int(2, 2);
+                    data.buildTime = 15f;
                     break;
                 case BuildingType.LumberCamp:
                     data.acceptedResources = new[] { ResourceType.Wood };
                     data.woodCost = 100;
+                    data.buildTime = 10f;
                     break;
                 case BuildingType.MiningCamp:
                     data.acceptedResources = new[] { ResourceType.Stone, ResourceType.Gold };
                     data.woodCost = 100;
+                    data.buildTime = 10f;
                     break;
                 case BuildingType.Mill:
                     data.acceptedResources = new[] { ResourceType.Food };
                     data.woodCost = 100;
+                    data.buildTime = 10f;
                     break;
                 case BuildingType.ArcheryRange:
                     data.canTrainUnits = true;
@@ -102,6 +118,32 @@ namespace EmpiresRTS.Buildings
                     data.goldCost = 50;
                     data.requiredAge = AgeType.Castle;
                     data.size = new Vector2Int(2, 2);
+                    data.buildTime = 15f;
+                    break;
+                case BuildingType.Wall:
+                    data.maxHealth = 120;
+                    data.woodCost = 5;
+                    data.stoneCost = 5;
+                    data.size = new Vector2Int(1, 1);
+                    data.buildTime = 5f;
+                    break;
+                case BuildingType.WatchTower:
+                    data.maxHealth = 350;
+                    data.woodCost = 50;
+                    data.stoneCost = 50;
+                    data.size = new Vector2Int(1, 1);
+                    data.buildTime = 15f;
+                    break;
+                case BuildingType.Castle:
+                    data.maxHealth = 800;
+                    data.canTrainUnits = true;
+                    data.trainableUnits = new[] { UnitType.Knight, UnitType.Spearman };
+                    data.woodCost = 200;
+                    data.stoneCost = 200;
+                    data.goldCost = 100;
+                    data.requiredAge = AgeType.Castle;
+                    data.size = new Vector2Int(3, 3);
+                    data.buildTime = 30f;
                     break;
             }
 

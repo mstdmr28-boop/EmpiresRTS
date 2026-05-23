@@ -26,15 +26,34 @@ namespace EmpiresRTS.Units
         private float gatherTimer;
         private float carriedAmount;
         private ResourceType carriedType;
+        private Vector3 fishTarget;
+        private bool fishingMode;
+        private UnitWorkAnimator workAnimator;
 
         public VillagerState State => state;
         public bool IsIdle => state == VillagerState.Idle;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            workAnimator = GetComponent<UnitWorkAnimator>();
+        }
 
         public override void TickUpdate(float delta)
         {
             if (!IsAlive) return;
 
             UpdateMovement(delta);
+
+            if (state == VillagerState.Moving && fishingMode)
+            {
+                float dist = Vector3.Distance(transform.position, fishTarget);
+                if (dist <= 3f)
+                {
+                    state = VillagerState.Gathering;
+                    gatherTimer = 0f;
+                }
+            }
 
             if (state == VillagerState.Moving && targetNode != null)
             {
@@ -68,6 +87,67 @@ namespace EmpiresRTS.Units
                     base.TickUpdate(delta);
                     break;
             }
+
+            UpdateWorkAnimation();
+
+            if (state == VillagerState.Moving && !IsMoving && targetNode == null &&
+                targetBuilding == null && !fishingMode)
+                state = VillagerState.Idle;
+        }
+
+        public void MoveToRally(Vector3 destination)
+        {
+            fishingMode = false;
+            targetNode = null;
+            targetBuilding = null;
+            dropOffBuilding = null;
+            state = VillagerState.Moving;
+            MoveTo(destination);
+        }
+
+        private void UpdateWorkAnimation()
+        {
+            if (workAnimator == null) return;
+
+            switch (state)
+            {
+                case VillagerState.Building:
+                    workAnimator.SetMode(UnitAnimMode.Build);
+                    break;
+                case VillagerState.Gathering:
+                    if (fishingMode)
+                        workAnimator.SetMode(UnitAnimMode.Fish);
+                    else if (targetNode != null)
+                    {
+                        switch (targetNode.Type)
+                        {
+                            case ResourceType.Wood: workAnimator.SetMode(UnitAnimMode.Chop); break;
+                            case ResourceType.Stone:
+                            case ResourceType.Gold: workAnimator.SetMode(UnitAnimMode.Mine); break;
+                            default: workAnimator.SetMode(UnitAnimMode.Chop); break;
+                        }
+                    }
+                    else workAnimator.SetMode(UnitAnimMode.Chop);
+                    break;
+                case VillagerState.Moving:
+                case VillagerState.Returning:
+                    workAnimator.SetMode(UnitAnimMode.Walk);
+                    break;
+                default:
+                    workAnimator.SetMode(UnitAnimMode.Idle);
+                    break;
+            }
+        }
+
+        public void GatherFishAt(Vector3 waterPoint)
+        {
+            targetNode = null;
+            targetBuilding = null;
+            fishingMode = true;
+            fishTarget = WaterZone.NearestLandFrom(waterPoint, 3f);
+            state = VillagerState.Moving;
+            combatTarget = null;
+            MoveTo(fishTarget);
         }
 
         public void GatherFrom(ResourceNode node)
@@ -76,6 +156,7 @@ namespace EmpiresRTS.Units
 
             targetNode = node;
             targetBuilding = null;
+            fishingMode = false;
             state = VillagerState.Moving;
             combatTarget = null;
             MoveTo(node.GatherPosition);
@@ -86,6 +167,7 @@ namespace EmpiresRTS.Units
             if (building == null) return;
 
             targetBuilding = building;
+            fishingMode = false;
             state = VillagerState.Moving;
             combatTarget = null;
             MoveTo(building.transform.position);
@@ -93,6 +175,24 @@ namespace EmpiresRTS.Units
 
         private void UpdateGathering(float delta)
         {
+            if (fishingMode && targetNode == null)
+            {
+                Stop();
+                gatherTimer -= delta;
+                if (gatherTimer <= 0f)
+                {
+                    carriedAmount = data != null ? data.carryCapacity : 10f;
+                    carriedType = ResourceType.Food;
+                    gatherTimer = 2f;
+                    fishingMode = false;
+                    state = VillagerState.Returning;
+                    dropOffBuilding = FindDropOffBuilding(ResourceType.Food);
+                    if (dropOffBuilding != null) MoveTo(dropOffBuilding.transform.position);
+                    else DepositDirectly();
+                }
+                return;
+            }
+
             if (targetNode == null || targetNode.IsDepleted)
             {
                 SetIdle();
@@ -175,12 +275,15 @@ namespace EmpiresRTS.Units
             float dist = Vector3.Distance(transform.position, targetBuilding.transform.position);
             if (dist > 3f)
             {
+                state = VillagerState.Moving;
                 MoveTo(targetBuilding.transform.position);
                 return;
             }
 
             Stop();
-            targetBuilding.AddBuildProgress(delta);
+            state = VillagerState.Building;
+            float buildRate = Owner != null && Owner.IsAI ? delta * 1.75f : delta;
+            targetBuilding.AddBuildProgress(buildRate);
         }
 
         private void DepositDirectly()
@@ -250,6 +353,7 @@ namespace EmpiresRTS.Units
             state = VillagerState.Idle;
             targetNode = null;
             targetBuilding = null;
+            fishingMode = false;
         }
     }
 }

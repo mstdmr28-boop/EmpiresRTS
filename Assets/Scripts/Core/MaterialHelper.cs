@@ -8,8 +8,67 @@ namespace EmpiresRTS.Core
   public static class MaterialHelper
   {
     private static Shader cachedShader;
+    private static Shader cachedTransparentShader;
+    private static Texture2D softShadowTexture;
     private static readonly System.Collections.Generic.Dictionary<int, Texture2D> textureCache =
         new System.Collections.Generic.Dictionary<int, Texture2D>();
+
+    public static Material CreateSoftShadowMaterial()
+    {
+      var shader = GetTransparentShader();
+      if (shader == null) shader = GetSafeShader();
+      if (shader == null) return null;
+
+      var mat = new Material(shader);
+      if (mat.HasProperty("_MainTex"))
+        mat.mainTexture = GetSoftShadowTexture();
+      if (mat.HasProperty("_Color"))
+        mat.color = new Color(0.05f, 0.08f, 0.04f, 0.38f);
+      if (mat.HasProperty("_Cull"))
+        mat.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+      return mat;
+    }
+
+    private static Texture2D GetSoftShadowTexture()
+    {
+      if (softShadowTexture != null) return softShadowTexture;
+
+      const int size = 64;
+      softShadowTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+      var px = new Color[size * size];
+      float center = size * 0.5f;
+      float radius = size * 0.46f;
+
+      for (int y = 0; y < size; y++)
+      for (int x = 0; x < size; x++)
+      {
+        float dx = x - center;
+        float dy = y - center;
+        float dist = Mathf.Sqrt(dx * dx + dy * dy);
+        float t = Mathf.Clamp01(1f - dist / radius);
+        t = t * t * (3f - 2f * t);
+        px[y * size + x] = new Color(1f, 1f, 1f, t);
+      }
+
+      softShadowTexture.SetPixels(px);
+      softShadowTexture.filterMode = FilterMode.Bilinear;
+      softShadowTexture.wrapMode = TextureWrapMode.Clamp;
+      softShadowTexture.Apply();
+      return softShadowTexture;
+    }
+
+    private static Shader GetTransparentShader()
+    {
+      if (cachedTransparentShader != null) return cachedTransparentShader;
+
+      string[] names = { "Unlit/Transparent", "Legacy Shaders/Transparent/Diffuse", "Mobile/Particles/Alpha Blended" };
+      foreach (var name in names)
+      {
+        var s = Shader.Find(name);
+        if (s != null) { cachedTransparentShader = s; return s; }
+      }
+      return null;
+    }
 
     public static Material CreateColoredMaterial(Color color)
     {
@@ -65,13 +124,26 @@ namespace EmpiresRTS.Core
       ApplyTexture(obj.GetComponent<Renderer>(), baseColor, kind);
     }
 
+  /// <summary>
+  /// Android build'de shader strip edilmesin diye erken yukleme.
+  /// </summary>
+  public static void WarmupShaders()
+  {
+    UnityEngine.Resources.Load<Material>("MobileUnlitBootstrap");
+    CreateColoredMaterial(Color.white);
+    CreateTexturedMaterial(Color.white, TextureKind.Grass);
+    CreateSoftShadowMaterial();
+  }
+
     public enum TextureKind
     {
       Grass,
       Dirt,
       Wood,
       Stone,
+      StoneMine,
       Gold,
+      GoldMine,
       Water,
       Leaf,
       Bark
@@ -100,7 +172,7 @@ namespace EmpiresRTS.Core
       if (textureCache.TryGetValue(key, out var tex) && tex != null)
         return tex;
 
-      const int size = 32;
+      const int size = 128;
       tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
       var px = new Color[size * size];
 
@@ -127,8 +199,18 @@ namespace EmpiresRTS.Core
           case TextureKind.Stone:
             c = Color.Lerp(baseColor, baseColor * 0.8f, HashNoise(x * 3, y * 3) * 0.6f);
             break;
+          case TextureKind.StoneMine:
+            c = Color.Lerp(baseColor, baseColor * 0.82f, HashNoise(x * 3, y * 3) * 0.5f);
+            if (HashNoise(x * 9 + 11, y * 9 + 17) > 0.88f)
+              c = Color.Lerp(c, new Color(0.92f, 0.94f, 0.96f), 0.75f);
+            break;
           case TextureKind.Gold:
             c = Color.Lerp(baseColor, Color.white, HashNoise(x, y) * 0.35f);
+            break;
+          case TextureKind.GoldMine:
+            c = Color.Lerp(baseColor, baseColor * 0.9f, HashNoise(x * 4, y * 4) * 0.45f);
+            if (HashNoise(x * 10 + 5, y * 10 + 23) > 0.86f)
+              c = Color.Lerp(c, new Color(1f, 0.88f, 0.15f), 0.85f);
             break;
           case TextureKind.Water:
             c = Color.Lerp(baseColor, baseColor * 1.2f, Mathf.Sin(u * 12f + v * 8f) * 0.08f);
@@ -166,11 +248,12 @@ namespace EmpiresRTS.Core
 
       string[] candidates =
       {
-        "Unlit/Texture",
-        "Unlit/Color",
-        "Mobile/Unlit (Supports Lightmap)",
         "Mobile/Diffuse",
         "Legacy Shaders/Diffuse",
+        "Unlit/Texture",
+        "Unlit/Transparent",
+        "Unlit/Color",
+        "Mobile/Unlit (Supports Lightmap)",
         "Standard"
       };
 

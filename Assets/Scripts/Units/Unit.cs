@@ -16,6 +16,8 @@ namespace EmpiresRTS.Units
         protected Vector3? moveTarget;
         protected bool isMoving;
 
+        public bool IsMoving => isMoving;
+
         public UnitData Data => data;
         public Player Owner => selectable != null ? selectable.Owner : null;
         public bool IsAlive => currentHealth > 0;
@@ -62,7 +64,7 @@ namespace EmpiresRTS.Units
         {
             if (!IsAlive || data == null) return;
             combatTarget = null;
-            moveTarget = destination;
+            destination = WaterZone.NearestLandFrom(destination);
             moveTarget = new Vector3(destination.x, transform.position.y, destination.z);
             isMoving = true;
         }
@@ -85,8 +87,14 @@ namespace EmpiresRTS.Units
             if (!isMoving || !moveTarget.HasValue || data == null) return;
 
             Vector3 target = moveTarget.Value;
-            transform.position = Vector3.MoveTowards(
-                transform.position, target, data.moveSpeed * delta);
+            Vector3 next = Vector3.MoveTowards(transform.position, target, data.moveSpeed * delta);
+            if (!MapPlacementValidator.CanUnitStandAt(next))
+            {
+                Stop();
+                return;
+            }
+
+            transform.position = next;
 
             if (Vector3.Distance(transform.position, target) < 0.3f)
             {

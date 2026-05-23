@@ -46,6 +46,8 @@ namespace EmpiresRTS.Buildings
             GameManager.Instance?.UnregisterBuilding(this);
         }
 
+        public float BuildProgressRatio => data != null && data.buildTime > 0f ? buildProgress / data.buildTime : 1f;
+
         public virtual void Initialize(BuildingData buildingData, Player owner, bool startBuilt = false)
         {
             data = buildingData;
@@ -56,16 +58,22 @@ namespace EmpiresRTS.Buildings
             selectable.SetOwner(owner);
             currentHealth = data.maxHealth;
 
+            var constructionVisual = GetComponent<BuildingConstructionVisual>();
+            if (constructionVisual == null)
+                constructionVisual = gameObject.AddComponent<BuildingConstructionVisual>();
+
             if (startBuilt)
             {
                 isConstructed = true;
                 buildProgress = data.buildTime;
+                constructionVisual.SetCompleteImmediate();
             }
             else
             {
                 isConstructed = false;
                 buildProgress = 0f;
                 currentHealth = data.maxHealth * 0.1f;
+                constructionVisual.BeginConstruction();
             }
 
             UpdateVisuals(owner);
@@ -79,10 +87,15 @@ namespace EmpiresRTS.Buildings
             float ratio = buildProgress / data.buildTime;
             currentHealth = Mathf.Lerp(data.maxHealth * 0.1f, data.maxHealth, ratio);
 
+            var constructionVisual = GetComponent<BuildingConstructionVisual>();
+            constructionVisual?.SetProgress(ratio);
+
             if (buildProgress >= data.buildTime)
             {
                 isConstructed = true;
                 currentHealth = data.maxHealth;
+                constructionVisual?.OnComplete();
+                UpdateVisuals(Owner);
                 GameEvents.RaiseBuildingPlaced(this);
             }
         }
@@ -106,7 +119,11 @@ namespace EmpiresRTS.Buildings
             foreach (var type in data.trainableUnits)
             {
                 if (type == unitData.unitType)
+                {
+                    if (Owner.Population + productionQueue.TotalCount >= Owner.PopulationCap)
+                        return false;
                     return true;
+                }
             }
             return false;
         }
@@ -114,6 +131,9 @@ namespace EmpiresRTS.Buildings
         public bool TryQueueUnit(UnitData unitData)
         {
             if (!CanTrainUnit(unitData) || !Owner.CanAfford(unitData.GetCosts()))
+                return false;
+
+            if (!productionQueue.CanEnqueue)
                 return false;
 
             Owner.SpendResources(unitData.GetCosts());
@@ -125,12 +145,19 @@ namespace EmpiresRTS.Buildings
         {
             if (unitData == null || Owner == null) return;
 
-            Vector3 spawnPos = spawnPoint.position + Random.insideUnitSphere * 2f;
+            Vector3 spawnPos = spawnPoint.position;
             spawnPos.y = 0f;
 
             var unitObj = UnitFactory.CreateUnit(unitData.unitType, spawnPos, Owner);
-            if (unitObj != null)
-                GameEvents.RaiseUnitTrained(unitObj);
+            if (unitObj == null) return;
+
+            var rally = GetComponent<BuildingRally>();
+            if (rally != null && unitObj is Villager villager)
+                villager.MoveToRally(rally.GetRallyPoint());
+            else if (rally != null)
+                unitObj.MoveTo(rally.GetRallyPoint());
+
+            GameEvents.RaiseUnitTrained(unitObj);
         }
 
         public bool AcceptsResource(ResourceType type)
@@ -153,9 +180,17 @@ namespace EmpiresRTS.Buildings
 
         protected void UpdateVisuals(Player owner)
         {
-            var renderer = GetComponentInChildren<Renderer>();
-            if (renderer != null)
-                renderer.material.color = Color.Lerp(owner.PlayerColor, Color.gray, isConstructed ? 0f : 0.5f);
+            if (!isConstructed || owner == null) return;
+
+            foreach (var renderer in GetComponentsInChildren<Renderer>())
+            {
+                if (renderer == null || renderer.gameObject.name.StartsWith("Construction")) continue;
+                if (renderer.sharedMaterial == null) continue;
+
+                var mat = renderer.material;
+                if (mat != null && mat.HasProperty("_Color"))
+                    mat.color = Color.Lerp(mat.color, owner.PlayerColor, 0.08f);
+            }
         }
     }
 }

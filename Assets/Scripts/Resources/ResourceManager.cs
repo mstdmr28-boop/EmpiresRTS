@@ -104,9 +104,33 @@ namespace EmpiresRTS.Resources
             }
         }
 
+        public void SpawnMountainWood(Transform parent, int count = 28)
+        {
+            float inner = MapSettings.PlayableRadius - MapSettings.MountainSafeMargin - 6f;
+            float outer = MapSettings.PlayableRadius - 4f;
+
+            for (int i = 0; i < count; i++)
+            {
+                for (int attempt = 0; attempt < 12; attempt++)
+                {
+                    float a = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+                    float dist = Random.Range(inner, outer);
+                    var pos = new Vector3(Mathf.Cos(a) * dist, 0f, Mathf.Sin(a) * dist);
+                    if (!MapPlacementValidator.IsValidResourceSpawn(pos))
+                        continue;
+
+                    var tree = MapVisualGenerator.CreateTree(parent, pos);
+                    var node = tree.AddComponent<ResourceNode>();
+                    node.Initialize(ResourceType.Wood, Random.Range(350, 650));
+                    RegisterNode(node);
+                    break;
+                }
+            }
+        }
+
         private static Vector3 RandomPosition()
         {
-            return MapSettings.RandomPlayablePosition(8f);
+            return MapPlacementValidator.RandomLandPosition(8f);
         }
     }
 }

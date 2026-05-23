@@ -61,6 +61,8 @@ namespace EmpiresRTS.AI
             RefreshState();
             if (townCenter == null) return;
 
+            AssignVillagersToConstruction();
+
             int idle = CountIdleVillagers();
             if (idle > 0)
                 AssignIdleVillagers();
@@ -99,6 +101,20 @@ namespace EmpiresRTS.AI
             }
         }
 
+        private void AssignVillagersToConstruction()
+        {
+            foreach (var building in gameManager.AllBuildings)
+            {
+                if (building == null || building.Owner != aiPlayer || building.IsConstructed) continue;
+
+                foreach (var villager in villagers)
+                {
+                    if (villager.IsIdle)
+                        villager.BuildAt(building);
+                }
+            }
+        }
+
         private int CountIdleVillagers()
         {
             int n = 0;
@@ -117,10 +133,22 @@ namespace EmpiresRTS.AI
 
         private void AssignIdleVillagers()
         {
+            if (HasIncompleteConstruction()) return;
+
             ResourceType want = ResourceType.Wood;
             if (aiPlayer.GetResource(ResourceType.Food) < aiPlayer.GetResource(ResourceType.Wood))
                 want = ResourceType.Food;
             AssignVillagersToResource(want);
+        }
+
+        private bool HasIncompleteConstruction()
+        {
+            foreach (var b in gameManager.AllBuildings)
+            {
+                if (b != null && b.Owner == aiPlayer && !b.IsConstructed)
+                    return true;
+            }
+            return false;
         }
 
         private void TryTrainVillager()
@@ -143,21 +171,35 @@ namespace EmpiresRTS.AI
 
         private void TryBuildEconomy()
         {
-            if (!HasBuilding(BuildingType.LumberCamp) && aiPlayer.GetResource(ResourceType.Wood) >= 100)
+            if (HasIncompleteConstruction()) return;
+
+            if (!HasBuildingOfType(BuildingType.LumberCamp) && aiPlayer.GetResource(ResourceType.Wood) >= 100)
                 TryBuildStructure(BuildingType.LumberCamp);
-            else if (!HasBuilding(BuildingType.Mill) && aiPlayer.GetResource(ResourceType.Wood) >= 100)
+            else if (!HasBuildingOfType(BuildingType.Mill) && aiPlayer.GetResource(ResourceType.Wood) >= 100)
                 TryBuildStructure(BuildingType.Mill);
-            else if (!HasBuilding(BuildingType.MiningCamp) && aiPlayer.GetResource(ResourceType.Wood) >= 100)
+            else if (!HasBuildingOfType(BuildingType.MiningCamp) && aiPlayer.GetResource(ResourceType.Wood) >= 100)
                 TryBuildStructure(BuildingType.MiningCamp);
-            else if (!HasBuilding(BuildingType.House) && aiPlayer.GetResource(ResourceType.Wood) >= 30)
+            else if (!HasBuildingOfType(BuildingType.House) && aiPlayer.GetResource(ResourceType.Wood) >= 30)
                 TryBuildStructure(BuildingType.House);
         }
 
-        private bool HasBuilding(BuildingType type)
+        /// <summary>Insaat halinde veya tamamlanmis — tekrar insaat baslatma.</summary>
+        private bool HasBuildingOfType(BuildingType type)
         {
             foreach (var b in gameManager.AllBuildings)
             {
-                if (b != null && b.Owner == aiPlayer && b.Data != null && b.Data.buildingType == type && b.IsConstructed)
+                if (b != null && b.Owner == aiPlayer && b.Data != null && b.Data.buildingType == type)
+                    return true;
+            }
+            return false;
+        }
+
+        private bool HasCompletedBuilding(BuildingType type)
+        {
+            foreach (var b in gameManager.AllBuildings)
+            {
+                if (b != null && b.Owner == aiPlayer && b.Data != null &&
+                    b.Data.buildingType == type && b.IsConstructed)
                     return true;
             }
             return false;
@@ -180,7 +222,7 @@ namespace EmpiresRTS.AI
 
             if (barracks == null)
             {
-                if (aiPlayer.GetResource(ResourceType.Wood) >= 175)
+                if (!HasBuildingOfType(BuildingType.Barracks) && aiPlayer.GetResource(ResourceType.Wood) >= 175)
                     TryBuildStructure(BuildingType.Barracks);
                 return;
             }
@@ -207,8 +249,8 @@ namespace EmpiresRTS.AI
             var data = BuildingFactory.GetBuildingData(type);
             if (data == null || !aiPlayer.CanAfford(data.GetCosts())) return;
 
-            Vector3 buildPos = MapSettings.ClampToPlayable(
-                townCenter.transform.position + new Vector3(Random.Range(-18f, 18f), 0, Random.Range(-18f, 18f)));
+            Vector3 buildPos = FindBuildPosition(type);
+            if (!MapPlacementValidator.IsValidBuildingSite(buildPos, data.size)) return;
 
             aiPlayer.SpendResources(data.GetCosts());
             var building = BuildingFactory.CreateBuilding(type, buildPos, aiPlayer, startBuilt: false);
@@ -216,11 +258,24 @@ namespace EmpiresRTS.AI
             foreach (var villager in villagers)
             {
                 if (villager.IsIdle)
-                {
                     villager.BuildAt(building);
-                    break;
-                }
             }
+        }
+
+        private Vector3 FindBuildPosition(BuildingType type)
+        {
+            var data = BuildingFactory.GetBuildingData(type);
+            Vector3 center = townCenter.transform.position;
+            for (int i = 0; i < 24; i++)
+            {
+                Vector3 pos = MapSettings.ClampToPlayable(
+                    center + new Vector3(Random.Range(-22f, 22f), 0, Random.Range(-22f, 22f)));
+                pos = new Vector3(Mathf.Round(pos.x / 2f) * 2f, 0f, Mathf.Round(pos.z / 2f) * 2f);
+                if (Vector3.Distance(pos, center) >= 6f &&
+                    MapPlacementValidator.IsValidBuildingSite(pos, data.size))
+                    return pos;
+            }
+            return MapSettings.ClampToPlayable(center + new Vector3(8f, 0, 8f));
         }
 
         private void LaunchAttack()

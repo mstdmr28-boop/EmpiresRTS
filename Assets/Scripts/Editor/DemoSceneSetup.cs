@@ -31,8 +31,8 @@ namespace EmpiresRTS.Editor
         }
 
         // Kisa yol: Gradle Windows'ta uzun yolda "compression failed" verebiliyor
-        private const string AndroidApkShortPath = "C:/EmpiresBuild/EmpiresRTS_v0.4.1_arm64.apk";
-        private const string AndroidApkProjectPath = "Builds/Android/EmpiresRTS_v0.4.1_arm64.apk";
+        private const string AndroidApkShortPath = "C:/EmpiresBuild/EmpiresRTS_v0.9.1_arm64.apk";
+        private const string AndroidApkProjectPath = "Builds/Android/EmpiresRTS_v0.9.1_arm64.apk";
 
         [MenuItem("EmpiresRTS/Build Android APK (Mobil)")]
         public static void BuildAndroidApk()
@@ -75,7 +75,7 @@ namespace EmpiresRTS.Editor
 
             PlayerSettings.companyName = "EmpiresRTS";
             PlayerSettings.productName = "EmpiresRTS";
-            PlayerSettings.bundleVersion = "0.4.1";
+            PlayerSettings.bundleVersion = "0.9.1";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, AndroidPackage);
 
             // IL2CPP + ARM64 = modern Android (14/15) zorunlu
@@ -84,7 +84,7 @@ namespace EmpiresRTS.Editor
 
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)33;
-            PlayerSettings.Android.bundleVersionCode = 8;
+            PlayerSettings.Android.bundleVersionCode = 23;
 
             PlayerSettings.SplashScreen.showUnityLogo = false;
 
@@ -98,8 +98,50 @@ namespace EmpiresRTS.Editor
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
 
             AndroidIconGenerator.GenerateIcon();
+            KayKitImportSettings.ApplyImportSettings();
+            EnsureMobileShadersIncluded();
 
-            Debug.Log("Android v0.4.1: kaynak toplama + AI + harita duzeltmeleri");
+            Debug.Log("Android v0.9.1: Zoom duzeltme, gercekci dag sirasi, maden gorselleri");
+        }
+
+        private static void EnsureMobileShadersIncluded()
+        {
+            string[] shaderNames =
+            {
+                "Unlit/Transparent",
+                "Legacy Shaders/Transparent/Diffuse",
+            };
+
+            var graphicsSettings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+            if (graphicsSettings == null || graphicsSettings.Length == 0) return;
+
+            var so = new SerializedObject(graphicsSettings[0]);
+            var array = so.FindProperty("m_AlwaysIncludedShaders");
+            if (array == null) return;
+
+            foreach (var name in shaderNames)
+            {
+                var shader = Shader.Find(name);
+                if (shader == null) continue;
+
+                bool exists = false;
+                for (int i = 0; i < array.arraySize; i++)
+                {
+                    if (array.GetArrayElementAtIndex(i).objectReferenceValue == shader)
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if (!exists)
+                {
+                    array.InsertArrayElementAtIndex(array.arraySize);
+                    array.GetArrayElementAtIndex(array.arraySize - 1).objectReferenceValue = shader;
+                }
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void BuildPlayer(BuildTarget target, string outputPath)

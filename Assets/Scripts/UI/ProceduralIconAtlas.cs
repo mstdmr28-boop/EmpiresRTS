@@ -19,6 +19,10 @@ namespace EmpiresRTS.UI
         Wood,
         Stone,
         Gold,
+        Fish,
+        Wall,
+        Tower,
+        Castle,
         Move,
         Close
     }
@@ -66,6 +70,10 @@ namespace EmpiresRTS.UI
                 case GameIcon.Wood: DrawLog(px, s); break;
                 case GameIcon.Stone: DrawStone(px, s); break;
                 case GameIcon.Gold: DrawGold(px, s); break;
+                case GameIcon.Fish: DrawFish(px, s); break;
+                case GameIcon.Wall: DrawWall(px, s); break;
+                case GameIcon.Tower: DrawTower(px, s); break;
+                case GameIcon.Castle: DrawCastleIcon(px, s); break;
                 case GameIcon.Move: DrawMove(px, s); break;
                 case GameIcon.Close: DrawClose(px, s); break;
             }
@@ -215,6 +223,34 @@ namespace EmpiresRTS.UI
             FillRect(px, s, 22, 22, 20, 14, new Color(0.92f, 0.78f, 0.15f, 1f));
         }
 
+        private static void DrawFish(Color[] px, int s)
+        {
+            FillCircle(px, s, 34, 32, 14, new Color(0.2f, 0.55f, 0.85f, 1f));
+            FillCircle(px, s, 18, 32, 6, new Color(0.25f, 0.6f, 0.9f, 1f));
+            FillCircle(px, s, 40, 28, 3, Color.white);
+        }
+
+        private static void DrawWall(Color[] px, int s)
+        {
+            for (int i = 0; i < 4; i++)
+                FillRect(px, s, 12 + i * 10, 20 + (i % 2) * 6, 8, 28, new Color(0.55f, 0.54f, 0.56f, 1f));
+        }
+
+        private static void DrawTower(Color[] px, int s)
+        {
+            FillRect(px, s, 22, 18, 20, 34, new Color(0.5f, 0.52f, 0.55f, 1f));
+            FillCircle(px, s, 32, 16, 10, new Color(0.45f, 0.48f, 0.52f, 1f));
+            FillRect(px, s, 28, 36, 8, 10, new Color(0.15f, 0.12f, 0.1f, 1f));
+        }
+
+        private static void DrawCastleIcon(Color[] px, int s)
+        {
+            FillRect(px, s, 14, 24, 36, 26, new Color(0.52f, 0.5f, 0.54f, 1f));
+            FillRect(px, s, 12, 38, 10, 12, new Color(0.48f, 0.46f, 0.5f, 1f));
+            FillRect(px, s, 42, 38, 10, 12, new Color(0.48f, 0.46f, 0.5f, 1f));
+            FillRect(px, s, 28, 40, 8, 10, new Color(0.2f, 0.15f, 0.12f, 1f));
+        }
+
         private static void DrawMove(Color[] px, int s)
         {
             FillRect(px, s, 28, 10, 8, 28, new Color(0.9f, 0.9f, 0.95f, 1f));
@@ -244,6 +280,9 @@ namespace EmpiresRTS.UI
                 case Data.BuildingType.MiningCamp: return GameIcon.MiningCamp;
                 case Data.BuildingType.ArcheryRange: return GameIcon.ArcheryRange;
                 case Data.BuildingType.Stable: return GameIcon.Stable;
+                case Data.BuildingType.Wall: return GameIcon.Wall;
+                case Data.BuildingType.WatchTower: return GameIcon.Tower;
+                case Data.BuildingType.Castle: return GameIcon.Castle;
                 default: return GameIcon.Build;
             }
         }

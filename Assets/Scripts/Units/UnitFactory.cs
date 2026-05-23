@@ -1,5 +1,6 @@
 using UnityEngine;
 using EmpiresRTS.Core;
+using EmpiresRTS.Visuals;
 using EmpiresRTS.Data;
 
 namespace EmpiresRTS.Units
@@ -17,7 +18,12 @@ namespace EmpiresRTS.Units
 
             Unit unit;
             if (type == UnitType.Villager)
+            {
                 unit = obj.AddComponent<Villager>();
+                // Prosedural govde varsa animasyon; Kenney billboard yatmasin diye sprite'ta ekleme
+                if (obj.transform.Find("UnitSprite") == null && obj.GetComponent<UnitWorkAnimator>() == null)
+                    obj.AddComponent<UnitWorkAnimator>();
+            }
             else
                 unit = obj.AddComponent<MilitaryUnit>();
 
@@ -33,6 +39,7 @@ namespace EmpiresRTS.Units
             indicator.SetActive(false);
 
             unit.Initialize(unitData, owner);
+            GroundShadow.Attach(obj.transform, 0.65f);
             return unit;
         }
 
