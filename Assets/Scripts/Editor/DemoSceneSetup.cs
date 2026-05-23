@@ -48,17 +48,17 @@ namespace EmpiresRTS.Editor
         {
             PlayerSettings.companyName = "EmpiresRTS";
             PlayerSettings.productName = "EmpiresRTS";
-            PlayerSettings.bundleVersion = "0.3.2";
+            PlayerSettings.bundleVersion = "0.3.3";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, AndroidPackage);
 
-            // Modern Android (14/15) icin zorunlu
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)33;
-            PlayerSettings.Android.bundleVersionCode = 3;
+            PlayerSettings.Android.bundleVersionCode = 4;
 
-            // ARM64 + ARMv7 (sadece 32-bit modern telefonlarda calismaz)
             PlayerSettings.Android.targetArchitectures =
                 AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+
+            PlayerSettings.SplashScreen.showUnityLogo = false;
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait = false;
@@ -69,7 +69,9 @@ namespace EmpiresRTS.Editor
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
 
-            Debug.Log("Android: API 33 hedef, ARM64+ARMv7");
+            AndroidIconGenerator.GenerateIcon();
+
+            Debug.Log("Android v0.3.3 ayarlari tamam");
         }
 
         private static void BuildPlayer(BuildTarget target, string outputPath)
@@ -106,13 +108,14 @@ namespace EmpiresRTS.Editor
         {
             var scene = EditorSceneManager.OpenScene(DemoScenePath, OpenSceneMode.Single);
 
+            // Sahnedeki fazla objeleri temizle - bootstrap runtime olusturur
             foreach (var cam in Object.FindObjectsOfType<UnityEngine.Camera>())
-            {
-                if (cam.GetComponent<EmpiresRTS.Camera.RTSCamera>() == null)
-                    Object.DestroyImmediate(cam.gameObject);
-            }
+                Object.DestroyImmediate(cam.gameObject);
+            foreach (var light in Object.FindObjectsOfType<Light>())
+                Object.DestroyImmediate(light.gameObject);
 
-            if (Object.FindObjectOfType<Core.GameBootstrap>() == null)
+            var existing = Object.FindObjectOfType<Core.GameBootstrap>();
+            if (existing == null)
             {
                 var bootstrap = new GameObject("GameBootstrap");
                 bootstrap.AddComponent<Core.GameBootstrap>();
