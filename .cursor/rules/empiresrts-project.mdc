@@ -7,6 +7,17 @@ alwaysApply: true
 
 Unity **2020.3.33f1** + C# AoE tarzi RTS (mobil oncelikli).
 Proje yolu: `C:\Users\MesutDemir\EmpiresRTS`
+GitHub: https://github.com/mstdmr28-boop/EmpiresRTS (remote: `origin`, branch: `master`)
+
+## ZORUNLU — Proje hafizasini guncelle (ASLA UNUTMA)
+
+Her oturumda anlamli degisiklik yapildiginda veya oturum biterken:
+
+1. **Bu dosyayi guncelle** (`.cursor/rules/empiresrts-project.mdc`): surum, commit hash, mimari, build, bilinen sorunlar
+2. **Commit'e dahil et** — kod commit edilirken bu dosya her zaman staged olmali
+3. **Push et** — kullanici push istediginde veya repo guncellenirken bu dosya da GitHub'a gitmeli
+
+Push oncesi kontrol: `git ls-files .cursor/rules/empiresrts-project.mdc` ve `git diff .cursor/rules/`
 
 ## APK build (Windows)
 
@@ -60,13 +71,13 @@ $env:TMP="C:\EmpiresBuild\tmp"; $env:TEMP="C:\EmpiresBuild\tmp"
 
 | Surum | Onemli |
 |-------|--------|
-| v0.4.1 | Son git commit (master) |
+| v0.4.1 | Ilk git commit |
 | v0.7.x | Prosedural mobil, rally, uretim kuyrugu, AI insaat fix |
 | v0.8.0 | Su/dag kurallari, tum bina panelleri |
 | v0.9.0 | 3x harita, asker komutlari, alan secimi |
 | v0.9.1 | Zoom fix, gercekci dag sirasi, maden gorselleri |
 
-**Guncel commit:** `e142fb7` (v0.9.1) — `git log -1` ile dogrula
+**Guncel commit:** `2ed3a17` — `git log -1` ile dogrula
 
 ## Bilinen sorunlar
 
