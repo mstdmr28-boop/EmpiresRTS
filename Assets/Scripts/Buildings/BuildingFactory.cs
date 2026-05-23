@@ -8,34 +8,33 @@ namespace EmpiresRTS.Buildings
     {
         public static Building CreateBuilding(BuildingType type, Vector3 position, Player owner, bool startBuilt = true)
         {
-            var database = GameManager.Instance?.Database;
-            var buildingData = database?.GetBuildingData(type);
-            if (buildingData == null)
-            {
-                Debug.LogWarning($"BuildingData not found for {type}. Using fallback values.");
-                buildingData = CreateFallbackBuildingData(type);
-            }
+            var buildingData = GetBuildingData(type);
 
-            var obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            obj.name = $"{type}_{owner.PlayerName}";
-            obj.transform.position = position + Vector3.up;
-            obj.transform.localScale = new Vector3(
-                buildingData.size.x * 2f,
-                2f,
-                buildingData.size.y * 2f
-            );
+            var visual = BuildingVisualFactory.CreateVisual(type, owner);
+            visual.name = $"{type}_{owner.PlayerName}";
+            visual.transform.position = new Vector3(position.x, 0, position.z);
 
-            var building = obj.AddComponent<Building>();
-            var selectable = obj.GetComponent<Selectable>();
+            var building = visual.AddComponent<Building>();
+
+            var selectable = visual.GetComponent<Selectable>();
             if (selectable == null)
-                selectable = obj.AddComponent<Selectable>();
+                selectable = visual.AddComponent<Selectable>();
 
             var spawnPoint = new GameObject("SpawnPoint").transform;
-            spawnPoint.SetParent(obj.transform);
-            spawnPoint.localPosition = Vector3.forward * 2f;
+            spawnPoint.SetParent(visual.transform);
+            spawnPoint.localPosition = new Vector3(0, 0, 3f);
 
             building.Initialize(buildingData, owner, startBuilt);
             return building;
+        }
+
+        public static BuildingData GetBuildingData(BuildingType type)
+        {
+            var database = GameManager.Instance?.Database;
+            var buildingData = database?.GetBuildingData(type);
+            if (buildingData == null)
+                buildingData = CreateFallbackBuildingData(type);
+            return buildingData;
         }
 
         private static BuildingData CreateFallbackBuildingData(BuildingType type)
@@ -51,6 +50,7 @@ namespace EmpiresRTS.Buildings
             {
                 case BuildingType.TownCenter:
                     data.maxHealth = 500;
+                    data.size = new Vector2Int(3, 3);
                     data.canTrainUnits = true;
                     data.trainableUnits = new[] { UnitType.Villager };
                     data.acceptedResources = new[]
@@ -70,6 +70,7 @@ namespace EmpiresRTS.Buildings
                     data.canTrainUnits = true;
                     data.trainableUnits = new[] { UnitType.Militia, UnitType.Spearman };
                     data.woodCost = 175;
+                    data.size = new Vector2Int(2, 2);
                     break;
                 case BuildingType.LumberCamp:
                     data.acceptedResources = new[] { ResourceType.Wood };

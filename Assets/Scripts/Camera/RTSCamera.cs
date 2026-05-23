@@ -130,6 +130,15 @@ namespace EmpiresRTS.Camera
             transform.rotation = Quaternion.Euler(currentPitch, currentRotationY, 0f);
         }
 
+        public void FocusOn(Vector3 worldPoint)
+        {
+            transform.position = worldPoint + new Vector3(0, currentZoom, -currentZoom * 0.7f);
+            transform.LookAt(worldPoint + Vector3.up * 2f);
+            currentPitch = transform.eulerAngles.x;
+            currentRotationY = transform.eulerAngles.y;
+            ClampPosition();
+        }
+
         private void ClampPosition()
         {
             var pos = transform.position;

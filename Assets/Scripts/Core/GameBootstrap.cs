@@ -9,23 +9,33 @@ using EmpiresRTS.UI;
 
 namespace EmpiresRTS.Core
 {
-    /// <summary>
-    /// Bootstraps a playable demo scene at runtime without manual Inspector setup.
-    /// Attach to an empty GameObject in the scene.
-    /// </summary>
     public class GameBootstrap : MonoBehaviour
     {
         [SerializeField] private int aiOpponentCount = 1;
-        [SerializeField] private int startingVillagers = 3;
+        [SerializeField] private int startingVillagers = 4;
+        [SerializeField] private Vector3 playerSpawn = new Vector3(-15, 0, -15);
 
         private void Awake()
         {
+            CleanupDefaultScene();
             SetupScene();
+        }
+
+        private void CleanupDefaultScene()
+        {
+            foreach (var cam in Object.FindObjectsOfType<UnityEngine.Camera>())
+            {
+                if (cam.gameObject.GetComponent<RTSCamera>() == null)
+                    Destroy(cam.gameObject);
+            }
         }
 
         private void SetupScene()
         {
-            CreateGround();
+            EnsureLighting();
+
+            var mapRoot = new GameObject("Map").transform;
+            MapVisualGenerator.Generate(mapRoot);
 
             var systemsObj = new GameObject("GameSystems");
             systemsObj.AddComponent<GameTick>();
@@ -33,14 +43,11 @@ namespace EmpiresRTS.Core
             systemsObj.AddComponent<GameDatabase>();
             systemsObj.AddComponent<ResourceManager>();
 
-            var networkObj = new GameObject("Network");
-            networkObj.AddComponent<Multiplayer.NetworkGameManager>();
+            new GameObject("Network").AddComponent<Multiplayer.NetworkGameManager>();
 
             var cameraObj = new GameObject("RTSCamera");
             cameraObj.tag = "MainCamera";
-            cameraObj.AddComponent<RTSCamera>();
-            cameraObj.transform.position = new Vector3(0, 30, -20);
-            cameraObj.transform.rotation = Quaternion.Euler(45, 0, 0);
+            var rtsCam = cameraObj.AddComponent<RTSCamera>();
             cameraObj.AddComponent<AudioListener>();
 
             var inputObj = new GameObject("Input");
@@ -52,29 +59,35 @@ namespace EmpiresRTS.Core
             uiObj.AddComponent<DemoOverlay>();
             uiObj.AddComponent<MobileUI>();
 
-            var mapRoot = new GameObject("Map");
-            ResourceManager.Instance.SpawnResourceNodes(mapRoot.transform, 6);
+            ResourceManager.Instance.SpawnResourceNodes(mapRoot, 8);
+            SpawnPlayers(mapRoot);
 
-            SpawnPlayers(mapRoot.transform);
+            rtsCam.FocusOn(playerSpawn);
+            MobileUI.ShowToast("Koylunu sec, agaca veya bush'a dokun!");
         }
 
-        private GameObject CreateGround()
+        private void EnsureLighting()
         {
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground";
-            ground.transform.localScale = new Vector3(20, 1, 20);
-            ground.GetComponent<Renderer>().material.color = new Color(0.3f, 0.55f, 0.25f);
-            return ground;
+            if (Object.FindObjectOfType<Light>() != null) return;
+
+            var lightObj = new GameObject("Sun");
+            var light = lightObj.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.2f;
+            light.color = new Color(1f, 0.95f, 0.85f);
+            lightObj.transform.rotation = Quaternion.Euler(50, -30, 0);
+
+            RenderSettings.ambientLight = new Color(0.45f, 0.48f, 0.52f);
         }
 
         private void SpawnPlayers(Transform mapRoot)
         {
             var spawnPoints = new[]
             {
-                new Vector3(-25, 0, -25),
-                new Vector3(25, 0, 25),
-                new Vector3(-25, 0, 25),
-                new Vector3(25, 0, -25)
+                playerSpawn,
+                new Vector3(15, 0, 15),
+                new Vector3(-15, 0, 15),
+                new Vector3(15, 0, -15)
             };
 
             var colors = new[] { Color.blue, Color.red, Color.green, Color.yellow };
@@ -90,17 +103,11 @@ namespace EmpiresRTS.Core
                 if (i > 0)
                     playerObj.AddComponent<AI.AIController>();
 
-                var townCenter = BuildingFactory.CreateBuilding(
-                    BuildingType.TownCenter,
-                    spawnPoints[i],
-                    player,
-                    startBuilt: true
-                );
+                BuildingFactory.CreateBuilding(BuildingType.TownCenter, spawnPoints[i], player, startBuilt: true);
 
                 for (int v = 0; v < startingVillagers; v++)
                 {
-                    Vector3 offset = Random.insideUnitSphere * 3f;
-                    offset.y = 0;
+                    Vector3 offset = new Vector3(Random.Range(-4f, 4f), 0, Random.Range(-4f, 4f));
                     UnitFactory.CreateUnit(UnitType.Villager, spawnPoints[i] + offset, player);
                 }
             }

@@ -8,17 +8,12 @@ namespace EmpiresRTS.Units
     {
         public static Unit CreateUnit(UnitType type, Vector3 position, Player owner)
         {
-            var database = GameManager.Instance?.Database;
-            var unitData = database?.GetUnitData(type);
-            if (unitData == null)
-            {
-                Debug.LogWarning($"UnitData not found for {type}. Using fallback values.");
-                unitData = CreateFallbackUnitData(type);
-            }
+            var unitData = GetUnitData(type);
 
-            var obj = CreateUnitPrimitive(type);
-            obj.name = $"{type}_{owner.PlayerName}";
-            obj.transform.position = position;
+            var obj = new GameObject($"{type}_{owner.PlayerName}");
+            obj.transform.position = new Vector3(position.x, 0, position.z);
+
+            UnitVisualFactory.ApplyVisual(obj, type, owner);
 
             Unit unit;
             if (type == UnitType.Villager)
@@ -27,28 +22,27 @@ namespace EmpiresRTS.Units
                 unit = obj.AddComponent<MilitaryUnit>();
 
             var selectable = obj.AddComponent<Selectable>();
+
             var indicator = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             indicator.name = "SelectionIndicator";
             indicator.transform.SetParent(obj.transform);
-            indicator.transform.localPosition = Vector3.zero;
-            indicator.transform.localScale = new Vector3(1.5f, 0.05f, 1.5f);
-            var indicatorCollider = indicator.GetComponent<Collider>();
-            if (indicatorCollider != null)
-                Object.Destroy(indicatorCollider);
-            indicator.GetComponent<Renderer>().material.color = new Color(0, 1, 0, 0.5f);
+            indicator.transform.localPosition = new Vector3(0, 0.1f, 0);
+            indicator.transform.localScale = new Vector3(2f, 0.05f, 2f);
+            MapVisualGenerator.RemoveCollider(indicator);
+            MapVisualGenerator.SetColor(indicator, new Color(0, 1, 0, 0.6f));
             indicator.SetActive(false);
 
             unit.Initialize(unitData, owner);
             return unit;
         }
 
-        private static GameObject CreateUnitPrimitive(UnitType type)
+        public static UnitData GetUnitData(UnitType type)
         {
-            var obj = GameObject.CreatePrimitive(type == UnitType.Knight ? PrimitiveType.Capsule : PrimitiveType.Cylinder);
-            obj.transform.localScale = type == UnitType.Villager
-                ? new Vector3(0.8f, 1f, 0.8f)
-                : new Vector3(1f, 1.2f, 1f);
-            return obj;
+            var database = GameManager.Instance?.Database;
+            var unitData = database?.GetUnitData(type);
+            if (unitData == null)
+                unitData = CreateFallbackUnitData(type);
+            return unitData;
         }
 
         private static UnitData CreateFallbackUnitData(UnitType type)
@@ -61,7 +55,7 @@ namespace EmpiresRTS.Units
             {
                 case UnitType.Villager:
                     data.maxHealth = 25;
-                    data.moveSpeed = 3f;
+                    data.moveSpeed = 4f;
                     data.gatherRate = 1f;
                     data.carryCapacity = 10f;
                     data.foodCost = 50;
@@ -69,23 +63,15 @@ namespace EmpiresRTS.Units
                     break;
                 case UnitType.Militia:
                     data.maxHealth = 40;
-                    data.moveSpeed = 3.5f;
+                    data.moveSpeed = 4f;
                     data.attackDamage = 4f;
                     data.foodCost = 60;
                     data.goldCost = 20;
                     data.trainTime = 21f;
                     break;
-                case UnitType.Archer:
-                    data.maxHealth = 35;
-                    data.attackDamage = 4f;
-                    data.attackRange = 5f;
-                    data.foodCost = 35;
-                    data.woodCost = 25;
-                    data.trainTime = 27f;
-                    break;
                 default:
                     data.maxHealth = 40;
-                    data.moveSpeed = 3.5f;
+                    data.moveSpeed = 4f;
                     data.attackDamage = 5f;
                     break;
             }

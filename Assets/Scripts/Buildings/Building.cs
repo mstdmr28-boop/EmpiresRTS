@@ -118,8 +118,7 @@ namespace EmpiresRTS.Buildings
 
         protected virtual void SpawnUnit(UnitData unitData)
         {
-            var database = GameManager.Instance?.Database;
-            if (database == null) return;
+            if (unitData == null || Owner == null) return;
 
             Vector3 spawnPos = spawnPoint.position + Random.insideUnitSphere * 2f;
             spawnPos.y = 0f;

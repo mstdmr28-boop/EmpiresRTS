@@ -64,17 +64,20 @@ namespace EmpiresRTS.Editor
 
         private static void BuildPlayer(BuildTarget target, string outputPath)
         {
-            SetupDemoScene();
+            EnsureDemoSceneSaved();
+            ConfigureAndroidSettingsIfNeeded(target);
 
-            string scenePath = EnsureDemoSceneSaved();
+            var scenes = new[] { DemoScenePath };
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(DemoScenePath, true) };
+
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(outputPath));
 
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { scenePath },
+                scenes = scenes,
                 locationPathName = outputPath,
                 target = target,
-                options = BuildOptions.Development
+                options = BuildOptions.None
             });
 
             if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
@@ -83,15 +86,28 @@ namespace EmpiresRTS.Editor
                 Debug.LogError($"Build basarisiz: {report.summary.result}");
         }
 
+        private static void ConfigureAndroidSettingsIfNeeded(BuildTarget target)
+        {
+            if (target == BuildTarget.Android)
+                ConfigureAndroidSettings();
+        }
+
         private static string EnsureDemoSceneSaved()
         {
-            var active = SceneManager.GetActiveScene();
-            if (!string.IsNullOrEmpty(active.path))
-                return active.path;
+            var scene = EditorSceneManager.OpenScene(DemoScenePath, OpenSceneMode.Single);
 
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            SetupDemoScene();
-            System.IO.Directory.CreateDirectory("Assets/Scenes");
+            foreach (var cam in Object.FindObjectsOfType<UnityEngine.Camera>())
+            {
+                if (cam.GetComponent<EmpiresRTS.Camera.RTSCamera>() == null)
+                    Object.DestroyImmediate(cam.gameObject);
+            }
+
+            if (Object.FindObjectOfType<Core.GameBootstrap>() == null)
+            {
+                var bootstrap = new GameObject("GameBootstrap");
+                bootstrap.AddComponent<Core.GameBootstrap>();
+            }
+
             EditorSceneManager.SaveScene(scene, DemoScenePath);
             return DemoScenePath;
         }

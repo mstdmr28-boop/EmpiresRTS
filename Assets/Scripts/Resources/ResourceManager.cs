@@ -50,45 +50,65 @@ namespace EmpiresRTS.Resources
 
         public void SpawnResourceNodes(Transform parent, int countPerType = 5)
         {
-            var types = new[] { ResourceType.Food, ResourceType.Wood, ResourceType.Stone, ResourceType.Gold };
-            var colors = new Dictionary<ResourceType, Color>
+            SpawnFoodNodes(parent, countPerType);
+            SpawnWoodNodes(parent, countPerType);
+            SpawnStoneNodes(parent, countPerType);
+            SpawnGoldNodes(parent, countPerType);
+        }
+
+        private void SpawnFoodNodes(Transform parent, int count)
+        {
+            for (int i = 0; i < count; i++)
             {
-                { ResourceType.Food, new Color(0.2f, 0.8f, 0.2f) },
-                { ResourceType.Wood, new Color(0.4f, 0.25f, 0.1f) },
-                { ResourceType.Stone, new Color(0.6f, 0.6f, 0.6f) },
-                { ResourceType.Gold, new Color(1f, 0.85f, 0.2f) }
-            };
-
-            float mapSize = 80f;
-            int index = 0;
-
-            foreach (var type in types)
-            {
-                for (int i = 0; i < countPerType; i++)
-                {
-                    var obj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    obj.name = $"Resource_{type}_{i}";
-                    obj.transform.SetParent(parent);
-                    obj.transform.localScale = new Vector3(2f, 1.5f, 2f);
-
-                    float angle = (index * 137.5f) * Mathf.Deg2Rad;
-                    float radius = 15f + (index % countPerType) * 8f;
-                    obj.transform.position = new Vector3(
-                        Mathf.Cos(angle) * radius,
-                        0.75f,
-                        Mathf.Sin(angle) * radius
-                    );
-
-                    var renderer = obj.GetComponent<Renderer>();
-                    if (renderer != null)
-                        renderer.material.color = colors[type];
-
-                    var node = obj.AddComponent<ResourceNode>();
-                    node.Initialize(type, Random.Range(300, 800));
-                    RegisterNode(node);
-                    index++;
-                }
+                Vector3 pos = RandomPosition();
+                var bush = MapVisualGenerator.CreateBerryBush(parent, pos);
+                var node = bush.AddComponent<ResourceNode>();
+                node.Initialize(ResourceType.Food, Random.Range(300, 600));
+                RegisterNode(node);
             }
+        }
+
+        private void SpawnWoodNodes(Transform parent, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 pos = RandomPosition();
+                var tree = MapVisualGenerator.CreateTree(parent, pos);
+                var node = tree.AddComponent<ResourceNode>();
+                node.Initialize(ResourceType.Wood, Random.Range(400, 800));
+                RegisterNode(node);
+            }
+        }
+
+        private void SpawnStoneNodes(Transform parent, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 pos = RandomPosition();
+                var rock = MapVisualGenerator.CreateRock(parent, pos, new Color(0.5f, 0.52f, 0.55f), Random.Range(1.2f, 2f));
+                var node = rock.AddComponent<ResourceNode>();
+                node.Initialize(ResourceType.Stone, Random.Range(350, 700));
+                RegisterNode(node);
+            }
+        }
+
+        private void SpawnGoldNodes(Transform parent, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 pos = RandomPosition();
+                var mine = MapVisualGenerator.CreateGoldMine(parent, pos);
+                var node = mine.AddComponent<ResourceNode>();
+                node.Initialize(ResourceType.Gold, Random.Range(500, 900));
+                RegisterNode(node);
+            }
+        }
+
+        private static Vector3 RandomPosition()
+        {
+            float angle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            float radius = Random.Range(12f, 55f);
+            return new Vector3(Mathf.Cos(angle) * radius, 0, Mathf.Sin(angle) * radius);
         }
     }
 }
