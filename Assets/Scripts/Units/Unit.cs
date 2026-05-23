@@ -40,7 +40,10 @@ namespace EmpiresRTS.Units
         public virtual void Initialize(UnitData unitData, Player owner)
         {
             data = unitData;
-            selectable.SetOwner(owner);
+            if (selectable == null)
+                selectable = GetComponent<Selectable>();
+            if (selectable != null)
+                selectable.SetOwner(owner);
             currentHealth = data.maxHealth;
 
             var renderer = GetComponentInChildren<Renderer>();

@@ -30,11 +30,15 @@ namespace EmpiresRTS.Editor
             BuildPlayer(BuildTarget.StandaloneWindows64, "Builds/Windows/EmpiresRTS_Windows.exe");
         }
 
+        // Kisa yol: Gradle Windows'ta uzun yolda "compression failed" verebiliyor
+        private const string AndroidApkShortPath = "C:/EmpiresBuild/EmpiresRTS_v0.3.5_arm64.apk";
+        private const string AndroidApkProjectPath = "Builds/Android/EmpiresRTS_v0.3.5_arm64.apk";
+
         [MenuItem("EmpiresRTS/Build Android APK (Mobil)")]
         public static void BuildAndroidApk()
         {
             ConfigureAndroidSettings();
-            BuildPlayer(BuildTarget.Android, "Builds/Android/EmpiresRTS_Mobile.apk");
+            BuildPlayer(BuildTarget.Android, AndroidApkShortPath);
         }
 
         [MenuItem("EmpiresRTS/Test Mobile UI in Editor")]
@@ -44,19 +48,43 @@ namespace EmpiresRTS.Editor
             Debug.Log($"Mobil onizleme: {(Core.PlatformHelper.ForceMobileInEditor ? "ACIK" : "KAPALI")} — Play'e basin.");
         }
 
+        private static void CopyApkToProjectBuilds(string builtApkPath)
+        {
+            try
+            {
+                var projectRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, ".."));
+                var dest = System.IO.Path.Combine(projectRoot, AndroidApkProjectPath);
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(dest));
+                System.IO.File.Copy(builtApkPath, dest, true);
+                Debug.Log($"APK kopyalandi: {dest}");
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"APK proje klasorune kopyalanamadi: {ex.Message}");
+            }
+        }
+
         private static void ConfigureAndroidSettings()
         {
+            System.IO.Directory.CreateDirectory("C:/EmpiresBuild");
+            System.Environment.SetEnvironmentVariable("GRADLE_USER_HOME", "C:/EmpiresBuild/gradle");
+            System.Environment.SetEnvironmentVariable("TMP", "C:/EmpiresBuild/tmp");
+            System.Environment.SetEnvironmentVariable("TEMP", "C:/EmpiresBuild/tmp");
+            System.IO.Directory.CreateDirectory("C:/EmpiresBuild/tmp");
+            System.IO.Directory.CreateDirectory("C:/EmpiresBuild/gradle");
+
             PlayerSettings.companyName = "EmpiresRTS";
             PlayerSettings.productName = "EmpiresRTS";
-            PlayerSettings.bundleVersion = "0.3.3";
+            PlayerSettings.bundleVersion = "0.3.5";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, AndroidPackage);
+
+            // IL2CPP + ARM64 = modern Android (14/15) zorunlu
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
 
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)33;
-            PlayerSettings.Android.bundleVersionCode = 4;
-
-            PlayerSettings.Android.targetArchitectures =
-                AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+            PlayerSettings.Android.bundleVersionCode = 6;
 
             PlayerSettings.SplashScreen.showUnityLogo = false;
 
@@ -71,7 +99,7 @@ namespace EmpiresRTS.Editor
 
             AndroidIconGenerator.GenerateIcon();
 
-            Debug.Log("Android v0.3.3 ayarlari tamam");
+            Debug.Log("Android v0.3.5: IL2CPP + ARM64");
         }
 
         private static void BuildPlayer(BuildTarget target, string outputPath)
@@ -93,7 +121,10 @@ namespace EmpiresRTS.Editor
             });
 
             if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            {
+                CopyApkToProjectBuilds(outputPath);
                 Debug.Log($"Build basarili: {outputPath}");
+            }
             else
                 Debug.LogError($"Build basarisiz: {report.summary.result}");
         }

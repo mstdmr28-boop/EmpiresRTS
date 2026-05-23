@@ -11,7 +11,11 @@ namespace EmpiresRTS.Core
 
     public static Material CreateColoredMaterial(Color color)
     {
-      var mat = new Material(GetSafeShader());
+      var shader = GetSafeShader();
+      if (shader == null)
+        return null;
+
+      var mat = new Material(shader);
       if (mat.HasProperty("_Color"))
         mat.color = color;
       return mat;
@@ -20,7 +24,9 @@ namespace EmpiresRTS.Core
     public static void ApplyColor(Renderer renderer, Color color)
     {
       if (renderer == null) return;
-      renderer.sharedMaterial = CreateColoredMaterial(color);
+      var mat = CreateColoredMaterial(color);
+      if (mat != null)
+        renderer.sharedMaterial = mat;
     }
 
     public static void ApplyColor(GameObject obj, Color color)

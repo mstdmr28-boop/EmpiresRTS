@@ -5,6 +5,7 @@ using EmpiresRTS.Units;
 
 namespace EmpiresRTS.Buildings
 {
+    [RequireComponent(typeof(Selectable))]
     public class Building : MonoBehaviour
     {
         [SerializeField] protected BuildingData data;
@@ -48,6 +49,10 @@ namespace EmpiresRTS.Buildings
         public virtual void Initialize(BuildingData buildingData, Player owner, bool startBuilt = false)
         {
             data = buildingData;
+            if (selectable == null)
+                selectable = GetComponent<Selectable>();
+            if (selectable == null)
+                selectable = gameObject.AddComponent<Selectable>();
             selectable.SetOwner(owner);
             currentHealth = data.maxHealth;
 

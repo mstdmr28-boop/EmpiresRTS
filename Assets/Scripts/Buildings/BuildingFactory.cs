@@ -14,11 +14,10 @@ namespace EmpiresRTS.Buildings
             visual.name = $"{type}_{owner.PlayerName}";
             visual.transform.position = new Vector3(position.x, 0, position.z);
 
-            var building = visual.AddComponent<Building>();
+            if (visual.GetComponent<Selectable>() == null)
+                visual.AddComponent<Selectable>();
 
-            var selectable = visual.GetComponent<Selectable>();
-            if (selectable == null)
-                selectable = visual.AddComponent<Selectable>();
+            var building = visual.AddComponent<Building>();
 
             var spawnPoint = new GameObject("SpawnPoint").transform;
             spawnPoint.SetParent(visual.transform);
