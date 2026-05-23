@@ -18,18 +18,6 @@ namespace EmpiresRTS.Editor
             Debug.Log("EmpiresRTS: Default game data created in Assets/Data/");
         }
 
-        [MenuItem("EmpiresRTS/Setup Demo Scene")]
-        public static void SetupDemoScene()
-        {
-            if (Object.FindObjectOfType<Core.GameBootstrap>() == null)
-            {
-                var bootstrap = new GameObject("GameBootstrap");
-                bootstrap.AddComponent<Core.GameBootstrap>();
-            }
-
-            Debug.Log("EmpiresRTS: Demo scene ready. Press Play to start.");
-        }
-
         private static void CreateUnitAssets()
         {
             CreateUnit(UnitType.Villager, "Villager", 25, 3f, 0, 50, 0, 0, 25f);
