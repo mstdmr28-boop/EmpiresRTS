@@ -1,4 +1,5 @@
 using UnityEngine;
+using EmpiresRTS.Core;
 
 namespace EmpiresRTS.Camera
 {
@@ -34,15 +35,29 @@ namespace EmpiresRTS.Camera
                 cam = gameObject.AddComponent<UnityEngine.Camera>();
 
             transform.rotation = Quaternion.Euler(currentPitch, currentRotationY, 0f);
+
+            if (PlatformHelper.UseMobileControls)
+            {
+                enableEdgePan = false;
+                Screen.orientation = ScreenOrientation.AutoRotation;
+                Screen.autorotateToLandscapeLeft = true;
+                Screen.autorotateToLandscapeRight = true;
+                Screen.autorotateToPortrait = false;
+                Screen.autorotateToPortraitUpsideDown = false;
+            }
         }
 
         private void Update()
         {
-            HandleKeyboardPan();
-            if (enableEdgePan)
-                HandleEdgePan();
-            HandleZoom();
-            HandleRotation();
+            if (!PlatformHelper.UseMobileControls)
+            {
+                HandleKeyboardPan();
+                if (enableEdgePan)
+                    HandleEdgePan();
+                HandleMouseZoom();
+                HandleRotation();
+            }
+
             ClampPosition();
         }
 
@@ -56,6 +71,13 @@ namespace EmpiresRTS.Camera
             right.Normalize();
 
             transform.position -= (right * delta.x + forward * delta.y) * panSpeed * 0.01f;
+        }
+
+        public void ZoomPinch(float delta)
+        {
+            currentZoom -= delta;
+            currentZoom = Mathf.Clamp(currentZoom, minZoom, maxZoom);
+            transform.position += transform.forward * (-delta * 2f);
         }
 
         private void HandleKeyboardPan()
@@ -82,14 +104,14 @@ namespace EmpiresRTS.Camera
                 Pan(delta * Time.deltaTime * 100f);
         }
 
-        private void HandleZoom()
+        private void HandleMouseZoom()
         {
             float scroll = UnityEngine.Input.GetAxis("Mouse ScrollWheel");
             if (Mathf.Approximately(scroll, 0f)) return;
 
             currentZoom -= scroll * zoomSpeed * Time.deltaTime;
             currentZoom = Mathf.Clamp(currentZoom, minZoom, maxZoom);
-            transform.position = transform.position + transform.forward * (-scroll * zoomSpeed * Time.deltaTime);
+            transform.position += transform.forward * (-scroll * zoomSpeed * Time.deltaTime);
         }
 
         private void HandleRotation()

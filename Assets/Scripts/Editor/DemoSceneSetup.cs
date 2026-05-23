@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -7,6 +8,9 @@ namespace EmpiresRTS.Editor
 {
     public static class DemoSceneSetup
     {
+        private const string DemoScenePath = "Assets/Scenes/Demo.unity";
+        private const string AndroidPackage = "com.empiresrts.game";
+
         [MenuItem("EmpiresRTS/Setup Demo Scene")]
         public static void SetupDemoScene()
         {
@@ -17,40 +21,80 @@ namespace EmpiresRTS.Editor
             }
 
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
-            Debug.Log("EmpiresRTS v0.1: Demo hazir. Playground Play'e basin.");
+            Debug.Log("EmpiresRTS: Demo hazir. Play'e basin.");
         }
 
         [MenuItem("EmpiresRTS/Build Windows Demo")]
         public static void BuildWindowsDemo()
         {
+            BuildPlayer(BuildTarget.StandaloneWindows64, "Builds/Windows/EmpiresRTS_Windows.exe");
+        }
+
+        [MenuItem("EmpiresRTS/Build Android APK (Mobil)")]
+        public static void BuildAndroidApk()
+        {
+            ConfigureAndroidSettings();
+            BuildPlayer(BuildTarget.Android, "Builds/Android/EmpiresRTS_Mobile.apk");
+        }
+
+        [MenuItem("EmpiresRTS/Test Mobile UI in Editor")]
+        public static void ToggleMobilePreview()
+        {
+            Core.PlatformHelper.ForceMobileInEditor = !Core.PlatformHelper.ForceMobileInEditor;
+            Debug.Log($"Mobil onizleme: {(Core.PlatformHelper.ForceMobileInEditor ? "ACIK" : "KAPALI")} — Play'e basin.");
+        }
+
+        private static void ConfigureAndroidSettings()
+        {
+            PlayerSettings.companyName = "EmpiresRTS";
+            PlayerSettings.productName = "EmpiresRTS";
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, AndroidPackage);
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel22;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
+            EditorUserBuildSettings.buildAppBundle = false;
+            EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
+
+            Debug.Log("Android ayarlari yapildi. SDK/NDK yuklu olmali.");
+        }
+
+        private static void BuildPlayer(BuildTarget target, string outputPath)
+        {
             SetupDemoScene();
 
-            var scenes = new[] { SceneManager.GetActiveScene().path };
-            if (string.IsNullOrEmpty(scenes[0]))
-            {
-                var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-                SetupDemoScene();
-                var scenePath = "Assets/Scenes/Demo.unity";
-                System.IO.Directory.CreateDirectory("Assets/Scenes");
-                EditorSceneManager.SaveScene(scene, scenePath);
-                scenes = new[] { scenePath };
-            }
-
-            var buildPath = "Builds/Windows/EmpiresRTS_v0.1.0.exe";
-            System.IO.Directory.CreateDirectory("Builds/Windows");
+            string scenePath = EnsureDemoSceneSaved();
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(outputPath));
 
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = scenes,
-                locationPathName = buildPath,
-                target = BuildTarget.StandaloneWindows64,
+                scenes = new[] { scenePath },
+                locationPathName = outputPath,
+                target = target,
                 options = BuildOptions.Development
             });
 
             if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
-                Debug.Log($"Build basarili: {buildPath}");
+                Debug.Log($"Build basarili: {outputPath}");
             else
                 Debug.LogError($"Build basarisiz: {report.summary.result}");
         }
+
+        private static string EnsureDemoSceneSaved()
+        {
+            var active = SceneManager.GetActiveScene();
+            if (!string.IsNullOrEmpty(active.path))
+                return active.path;
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            SetupDemoScene();
+            System.IO.Directory.CreateDirectory("Assets/Scenes");
+            EditorSceneManager.SaveScene(scene, DemoScenePath);
+            return DemoScenePath;
+        }
     }
 }
+#endif

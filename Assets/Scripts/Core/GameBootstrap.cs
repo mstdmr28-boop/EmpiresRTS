@@ -48,10 +48,11 @@ namespace EmpiresRTS.Core
             var inputObj = new GameObject("Input");
             inputObj.AddComponent<SelectionManager>();
             inputObj.AddComponent<BuildingPlacer>();
-            inputObj.AddComponent<TouchInputHandler>();
+            inputObj.AddComponent<MobileInputController>();
 
-            var uiObj = new GameObject("DemoUI");
+            var uiObj = new GameObject("UI");
             uiObj.AddComponent<DemoOverlay>();
+            uiObj.AddComponent<MobileUI>();
 
             var mapRoot = new GameObject("Map");
             ResourceManager.Instance.SpawnResourceNodes(mapRoot.transform, 6);

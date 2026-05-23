@@ -10,61 +10,63 @@ namespace EmpiresRTS.Input
     public class SelectionManager : MonoBehaviour
     {
         [SerializeField] private LayerMask selectableLayer;
-        [SerializeField] private RectTransform selectionBox;
 
         private readonly List<Selectable> selectedUnits = new List<Selectable>();
         private Vector2 selectionStart;
         private bool isSelecting;
-        private Camera mainCamera;
+        private UnityEngine.Camera mainCamera;
 
         public IReadOnlyList<Selectable> Selected => selectedUnits;
+        public bool HasSelection => selectedUnits.Count > 0;
 
         private void Start()
         {
-            mainCamera = Camera.main;
-            if (selectionBox != null)
-                selectionBox.gameObject.SetActive(false);
+            mainCamera = UnityEngine.Camera.main;
         }
 
         private void Update()
         {
+            if (PlatformHelper.UseMobileControls) return;
+
             if (UnityEngine.Input.GetMouseButtonDown(0))
             {
                 selectionStart = UnityEngine.Input.mousePosition;
                 isSelecting = true;
             }
 
-            if (UnityEngine.Input.GetMouseButton(0) && isSelecting)
-                UpdateSelectionBox();
+            if (UnityEngine.Input.GetMouseButton(0) && isSelecting) { }
 
             if (UnityEngine.Input.GetMouseButtonUp(0) && isSelecting)
             {
                 isSelecting = false;
-                if (selectionBox != null)
-                    selectionBox.gameObject.SetActive(false);
-
                 if (Vector2.Distance(selectionStart, UnityEngine.Input.mousePosition) < 5f)
-                    SingleSelect();
+                    SelectAtScreenPosition(UnityEngine.Input.mousePosition);
                 else
-                    BoxSelect();
+                    BoxSelectScreenRect(GetSelectionBounds(UnityEngine.Input.mousePosition));
             }
 
             if (UnityEngine.Input.GetMouseButtonDown(1))
-                HandleRightClick();
+                IssueCommandAtScreenPosition(UnityEngine.Input.mousePosition);
         }
 
-        private void SingleSelect()
+        public void ClearSelection()
+        {
+            foreach (var s in selectedUnits)
+                s.OnDeselected();
+            selectedUnits.Clear();
+        }
+
+        public void SelectAtScreenPosition(Vector2 screenPos)
         {
             ClearSelection();
-            var hit = RaycastSelectable();
+            var hit = RaycastSelectable(screenPos);
             if (hit != null)
                 SelectSingle(hit);
         }
 
-        private void BoxSelect()
+        public void BoxSelectScreenRect(Rect bounds)
         {
             ClearSelection();
-            var bounds = GetSelectionBounds();
 
             foreach (var unit in GameManager.Instance.AllUnits)
             {
@@ -77,11 +79,11 @@ namespace EmpiresRTS.Input
             }
         }
 
-        private void HandleRightClick()
+        public void IssueCommandAtScreenPosition(Vector2 screenPos)
         {
             if (selectedUnits.Count == 0) return;
 
-            var ray = mainCamera.ScreenPointToRay(UnityEngine.Input.mousePosition);
+            var ray = mainCamera.ScreenPointToRay(screenPos);
             if (!Physics.Raycast(ray, out RaycastHit hit, 500f))
                 return;
 
@@ -91,22 +93,33 @@ namespace EmpiresRTS.Input
             foreach (var selectable in selectedUnits)
             {
                 var villager = selectable.GetComponent<Villager>();
-                if (villager == null) continue;
+                if (villager == null)
+                {
+                    selectable.GetComponent<Unit>()?.MoveTo(hit.point);
+                    continue;
+                }
 
                 if (resourceNode != null)
                     villager.GatherFrom(resourceNode);
                 else if (building != null && !building.IsConstructed)
                     villager.BuildAt(building);
                 else
-                    selectable.GetComponent<Unit>()?.MoveTo(hit.point);
+                    villager.MoveTo(hit.point);
             }
         }
 
-        private Selectable RaycastSelectable()
+        private Selectable RaycastSelectable(Vector2 screenPos)
         {
-            var ray = mainCamera.ScreenPointToRay(UnityEngine.Input.mousePosition);
-            if (Physics.Raycast(ray, out RaycastHit hit, 500f, selectableLayer))
-                return hit.collider.GetComponent<Selectable>();
+            var ray = mainCamera.ScreenPointToRay(screenPos);
+            if (selectableLayer.value != 0)
+            {
+                if (Physics.Raycast(ray, out RaycastHit hit, 500f, selectableLayer))
+                    return hit.collider.GetComponent<Selectable>();
+            }
+
+            if (Physics.Raycast(ray, out RaycastHit anyHit, 500f))
+                return anyHit.collider.GetComponent<Selectable>();
+
             return null;
         }
 
@@ -119,30 +132,10 @@ namespace EmpiresRTS.Input
             selectable.OnSelected();
         }
 
-        private void ClearSelection()
+        private Rect GetSelectionBounds(Vector2 end)
         {
-            foreach (var s in selectedUnits)
-                s.OnDeselected();
-            selectedUnits.Clear();
-        }
-
-        private void UpdateSelectionBox()
-        {
-            if (selectionBox == null) return;
-            selectionBox.gameObject.SetActive(true);
-
-            Vector2 current = UnityEngine.Input.mousePosition;
-            Vector2 min = Vector2.Min(selectionStart, current);
-            Vector2 max = Vector2.Max(selectionStart, current);
-
-            selectionBox.anchoredPosition = min;
-            selectionBox.sizeDelta = max - min;
-        }
-
-        private Rect GetSelectionBounds()
-        {
-            Vector2 min = Vector2.Min(selectionStart, UnityEngine.Input.mousePosition);
-            Vector2 max = Vector2.Max(selectionStart, UnityEngine.Input.mousePosition);
+            Vector2 min = Vector2.Min(selectionStart, end);
+            Vector2 max = Vector2.Max(selectionStart, end);
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
     }

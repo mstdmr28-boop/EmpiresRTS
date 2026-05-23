@@ -40,6 +40,8 @@ namespace EmpiresRTS.UI
 
         private void OnGUI()
         {
+            if (PlatformHelper.UseMobileControls) return;
+
             InitStyles();
 
             var player = GameManager.Instance?.HumanPlayer;

@@ -43,21 +43,52 @@ namespace EmpiresRTS.Buildings
         {
             if (!isPlacing || pendingBuilding == null) return;
 
-            if (Input.GetMouseButtonDown(1))
+            if (UnityEngine.Input.GetMouseButtonDown(1) ||
+                (PlatformHelper.UseMobileControls && UnityEngine.Input.touchCount == 2))
             {
                 CancelPlacement();
                 return;
             }
 
-            if (!GetGroundHit(out RaycastHit hit)) return;
+            Vector2 pointerPos = GetPointerPosition();
+            if (!GetGroundHit(pointerPos, out RaycastHit hit)) return;
 
             previewObject.transform.position = SnapToGrid(hit.point);
 
             bool valid = IsValidPlacement(previewObject.transform.position);
             UpdatePreviewMaterial(valid);
 
-            if (Input.GetMouseButtonDown(0) && valid)
+            if (WasConfirmPressed() && valid)
                 ConfirmPlacement(previewObject.transform.position);
+        }
+
+        private Vector2 GetPointerPosition()
+        {
+            if (PlatformHelper.UseMobileControls && UnityEngine.Input.touchCount > 0)
+                return UnityEngine.Input.GetTouch(0).position;
+            return UnityEngine.Input.mousePosition;
+        }
+
+        private bool WasConfirmPressed()
+        {
+            if (PlatformHelper.UseMobileControls)
+            {
+                if (UnityEngine.Input.touchCount == 1)
+                {
+                    var t = UnityEngine.Input.GetTouch(0);
+                    return t.phase == TouchPhase.Ended && !MobileUI.IsTouchOverUI(t.position);
+                }
+                return false;
+            }
+            return UnityEngine.Input.GetMouseButtonDown(0);
+        }
+
+        private bool GetGroundHit(Vector2 screenPos, out RaycastHit hit)
+        {
+            Ray ray = UnityEngine.Camera.main.ScreenPointToRay(screenPos);
+            if (groundLayer.value == 0)
+                return Physics.Raycast(ray, out hit, 500f);
+            return Physics.Raycast(ray, out hit, 500f, groundLayer);
         }
 
         private void ConfirmPlacement(Vector3 position)
@@ -87,14 +118,6 @@ namespace EmpiresRTS.Buildings
 
             if (previewObject != null)
                 Destroy(previewObject);
-        }
-
-        private bool GetGroundHit(out RaycastHit hit)
-        {
-            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-            if (groundLayer.value == 0)
-                return Physics.Raycast(ray, out hit, 500f);
-            return Physics.Raycast(ray, out hit, 500f, groundLayer);
         }
 
         private Vector3 SnapToGrid(Vector3 position)
