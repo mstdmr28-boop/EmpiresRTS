@@ -27,8 +27,9 @@ namespace EmpiresRTS.Core
             ground.transform.localScale = new Vector3(15, 1, 15);
             SetColor(ground, new Color(0.28f, 0.52f, 0.22f));
 
-            // Cimen lekeleri
-            for (int i = 0; i < 40; i++)
+            // Cimen lekeleri (mobilde daha az)
+            int patchCount = Application.isMobilePlatform ? 12 : 40;
+            for (int i = 0; i < patchCount; i++)
             {
                 var patch = GameObject.CreatePrimitive(PrimitiveType.Plane);
                 patch.name = "GrassPatch";
@@ -56,7 +57,8 @@ namespace EmpiresRTS.Core
 
         private static void CreateDecorations(Transform parent)
         {
-            for (int i = 0; i < 50; i++)
+            int treeCount = Application.isMobilePlatform ? 20 : 50;
+            for (int i = 0; i < treeCount; i++)
             {
                 Vector3 pos = new Vector3(Random.Range(-65f, 65f), 0, Random.Range(-65f, 65f));
                 if (pos.magnitude < 12f) continue;
@@ -161,12 +163,7 @@ namespace EmpiresRTS.Core
 
         public static void SetColor(GameObject obj, Color color)
         {
-            var r = obj.GetComponent<Renderer>();
-            if (r != null)
-            {
-                r.material = new Material(Shader.Find("Standard"));
-                r.material.color = color;
-            }
+            MaterialHelper.ApplyColor(obj, color);
         }
 
         public static void RemoveCollider(GameObject obj)

@@ -34,16 +34,21 @@ namespace EmpiresRTS.Camera
             if (cam == null)
                 cam = gameObject.AddComponent<UnityEngine.Camera>();
 
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.45f, 0.65f, 0.85f);
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 2000f;
+            cam.depth = 0;
+            cam.orthographic = false;
+            cam.fieldOfView = 55f;
+
             transform.rotation = Quaternion.Euler(currentPitch, currentRotationY, 0f);
 
             if (PlatformHelper.UseMobileControls)
             {
                 enableEdgePan = false;
-                Screen.orientation = ScreenOrientation.AutoRotation;
-                Screen.autorotateToLandscapeLeft = true;
-                Screen.autorotateToLandscapeRight = true;
-                Screen.autorotateToPortrait = false;
-                Screen.autorotateToPortraitUpsideDown = false;
+                Screen.sleepTimeout = SleepTimeout.NeverSleep;
+                Screen.orientation = ScreenOrientation.LandscapeLeft;
             }
         }
 
