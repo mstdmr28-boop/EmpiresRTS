@@ -1,21 +1,20 @@
 using UnityEngine;
-using UnityEngine.AI;
 using EmpiresRTS.Core;
 using EmpiresRTS.Data;
 
 namespace EmpiresRTS.Units
 {
-    [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(Selectable))]
     public class Unit : MonoBehaviour
     {
         [SerializeField] protected UnitData data;
         [SerializeField] protected Selectable selectable;
 
-        protected NavMeshAgent agent;
         protected float currentHealth;
         protected Unit combatTarget;
         protected float attackTimer;
+        protected Vector3? moveTarget;
+        protected bool isMoving;
 
         public UnitData Data => data;
         public Player Owner => selectable != null ? selectable.Owner : null;
@@ -24,16 +23,8 @@ namespace EmpiresRTS.Units
 
         protected virtual void Awake()
         {
-            agent = GetComponent<NavMeshAgent>();
             if (selectable == null)
                 selectable = GetComponent<Selectable>();
-
-            if (data != null)
-            {
-                currentHealth = data.maxHealth;
-                agent.speed = data.moveSpeed;
-                agent.stoppingDistance = data.attackRange * 0.8f;
-            }
         }
 
         protected virtual void Start()
@@ -51,7 +42,6 @@ namespace EmpiresRTS.Units
             data = unitData;
             selectable.SetOwner(owner);
             currentHealth = data.maxHealth;
-            agent.speed = data.moveSpeed;
 
             var renderer = GetComponentInChildren<Renderer>();
             if (renderer != null)
@@ -61,22 +51,23 @@ namespace EmpiresRTS.Units
         public virtual void TickUpdate(float delta)
         {
             if (!IsAlive) return;
+            UpdateMovement(delta);
             UpdateCombat(delta);
         }
 
         public void MoveTo(Vector3 destination)
         {
-            if (!IsAlive || agent == null) return;
+            if (!IsAlive || data == null) return;
             combatTarget = null;
-            agent.isStopped = false;
-            agent.SetDestination(destination);
+            moveTarget = destination;
+            moveTarget = new Vector3(destination.x, transform.position.y, destination.z);
+            isMoving = true;
         }
 
         public void Stop()
         {
-            if (agent == null) return;
-            agent.isStopped = true;
-            agent.ResetPath();
+            isMoving = false;
+            moveTarget = null;
         }
 
         public void Attack(Unit target)
@@ -84,6 +75,21 @@ namespace EmpiresRTS.Units
             if (!IsAlive || target == null || !target.IsAlive) return;
             combatTarget = target;
             MoveTo(target.transform.position);
+        }
+
+        protected void UpdateMovement(float delta)
+        {
+            if (!isMoving || !moveTarget.HasValue || data == null) return;
+
+            Vector3 target = moveTarget.Value;
+            transform.position = Vector3.MoveTowards(
+                transform.position, target, data.moveSpeed * delta);
+
+            if (Vector3.Distance(transform.position, target) < 0.3f)
+            {
+                isMoving = false;
+                moveTarget = null;
+            }
         }
 
         protected virtual void UpdateCombat(float delta)
@@ -98,7 +104,7 @@ namespace EmpiresRTS.Units
 
             if (dist > data.attackRange)
             {
-                agent.SetDestination(combatTarget.transform.position);
+                MoveTo(combatTarget.transform.position);
                 return;
             }
 

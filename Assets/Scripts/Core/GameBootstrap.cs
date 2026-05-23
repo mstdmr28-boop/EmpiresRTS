@@ -1,5 +1,4 @@
 using UnityEngine;
-using Unity.AI.Navigation;
 using EmpiresRTS.Data;
 using EmpiresRTS.Units;
 using EmpiresRTS.Buildings;
@@ -26,8 +25,7 @@ namespace EmpiresRTS.Core
 
         private void SetupScene()
         {
-            var ground = CreateGround();
-            BakeNavMesh(ground);
+            CreateGround();
 
             var systemsObj = new GameObject("GameSystems");
             systemsObj.AddComponent<GameTick>();
@@ -67,14 +65,6 @@ namespace EmpiresRTS.Core
             ground.transform.localScale = new Vector3(20, 1, 20);
             ground.GetComponent<Renderer>().material.color = new Color(0.3f, 0.55f, 0.25f);
             return ground;
-        }
-
-        private void BakeNavMesh(GameObject ground)
-        {
-            var surface = ground.AddComponent<NavMeshSurface>();
-            surface.collectObjects = CollectObjects.All;
-            surface.useGeometry = NavMeshCollectGeometry.RenderMeshes;
-            surface.BuildNavMesh();
         }
 
         private void SpawnPlayers(Transform mapRoot)

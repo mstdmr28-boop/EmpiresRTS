@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.AI;
 using EmpiresRTS.Core;
 using EmpiresRTS.Data;
 
@@ -13,7 +12,7 @@ namespace EmpiresRTS.Units
             var unitData = database?.GetUnitData(type);
             if (unitData == null)
             {
-                Debug.LogWarning($"UnitData not found for {type}. Create assets via EmpiresRTS menu.");
+                Debug.LogWarning($"UnitData not found for {type}. Using fallback values.");
                 unitData = CreateFallbackUnitData(type);
             }
 
@@ -26,12 +25,6 @@ namespace EmpiresRTS.Units
                 unit = obj.AddComponent<Villager>();
             else
                 unit = obj.AddComponent<MilitaryUnit>();
-
-            var agent = obj.GetComponent<NavMeshAgent>();
-            if (agent == null)
-                agent = obj.AddComponent<NavMeshAgent>();
-            agent.radius = 0.5f;
-            agent.height = 2f;
 
             var selectable = obj.AddComponent<Selectable>();
             var indicator = GameObject.CreatePrimitive(PrimitiveType.Cylinder);

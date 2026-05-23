@@ -113,7 +113,7 @@ namespace EmpiresRTS.UI
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape) && buildingPlacer != null && buildingPlacer.IsPlacing)
+            if (UnityEngine.Input.GetKeyDown(KeyCode.Escape) && buildingPlacer != null && buildingPlacer.IsPlacing)
                 buildingPlacer.CancelPlacementPublic();
         }
 
