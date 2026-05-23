@@ -75,14 +75,22 @@ namespace EmpiresRTS.Camera
             right.y = 0f;
             right.Normalize();
 
-            transform.position -= (right * delta.x + forward * delta.y) * panSpeed * 0.01f;
+            transform.position -= (right * delta.x + forward * delta.y) * panSpeed * 0.012f;
         }
 
         public void ZoomPinch(float delta)
         {
-            currentZoom -= delta;
+            currentZoom -= delta * 0.05f;
             currentZoom = Mathf.Clamp(currentZoom, minZoom, maxZoom);
-            transform.position += transform.forward * (-delta * 2f);
+            transform.position += transform.forward * (-delta * 0.08f);
+            ApplyZoomHeight();
+        }
+
+        private void ApplyZoomHeight()
+        {
+            var pos = transform.position;
+            pos.y = Mathf.Lerp(minZoom * 0.35f, maxZoom * 0.85f, (currentZoom - minZoom) / (maxZoom - minZoom));
+            transform.position = pos;
         }
 
         private void HandleKeyboardPan()
@@ -137,10 +145,11 @@ namespace EmpiresRTS.Camera
 
         public void FocusOn(Vector3 worldPoint)
         {
-            transform.position = worldPoint + new Vector3(0, currentZoom, -currentZoom * 0.7f);
+            transform.position = worldPoint + new Vector3(0, currentZoom * 0.65f, -currentZoom * 0.75f);
             transform.LookAt(worldPoint + Vector3.up * 2f);
             currentPitch = transform.eulerAngles.x;
             currentRotationY = transform.eulerAngles.y;
+            ApplyZoomHeight();
             ClampPosition();
         }
 

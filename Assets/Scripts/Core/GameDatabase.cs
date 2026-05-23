@@ -64,7 +64,39 @@ namespace EmpiresRTS.Core
         if (tech != null && tech.targetAge == age)
           return tech;
       }
-      return null;
+      return CreateFallbackTech(age);
+    }
+
+    public static TechData CreateFallbackTech(AgeType age)
+    {
+      var tech = ScriptableObject.CreateInstance<TechData>();
+      tech.targetAge = age;
+      tech.researchTime = 30f;
+      switch (age)
+      {
+        case AgeType.Feudal:
+          tech.displayName = "Feodal Cag";
+          tech.foodCost = 500;
+          tech.goldCost = 200;
+          break;
+        case AgeType.Castle:
+          tech.displayName = "Kale Cagi";
+          tech.foodCost = 800;
+          tech.goldCost = 400;
+          tech.stoneCost = 200;
+          break;
+        case AgeType.Imperial:
+          tech.displayName = "Imparatorluk";
+          tech.foodCost = 1000;
+          tech.goldCost = 800;
+          tech.stoneCost = 400;
+          break;
+        default:
+          tech.displayName = age.ToString();
+          tech.foodCost = 400;
+          break;
+      }
+      return tech;
     }
   }
 }

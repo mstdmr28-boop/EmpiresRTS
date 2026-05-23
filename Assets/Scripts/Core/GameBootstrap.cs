@@ -130,10 +130,13 @@ namespace EmpiresRTS.Core
         var sun = new GameObject("Sun");
         var light = sun.AddComponent<Light>();
         light.type = LightType.Directional;
-        light.intensity = 1.2f;
+        light.intensity = 1.35f;
+        light.color = new Color(1f, 0.96f, 0.88f);
         sun.transform.rotation = Quaternion.Euler(50, -30, 0);
       }
-      RenderSettings.ambientLight = new Color(0.5f, 0.52f, 0.55f);
+      RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.62f);
+      RenderSettings.fog = false;
+      QualitySettings.shadows = ShadowQuality.Disable;
     }
 
     private void SpawnPlayers(Transform mapRoot)

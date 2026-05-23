@@ -33,44 +33,46 @@ namespace EmpiresRTS.Units
         {
             ClearPrimitives(root);
 
-            var body = CreatePart(root, PrimitiveType.Capsule, new Vector3(0, 1f, 0), new Vector3(0.7f, 1f, 0.7f), owner.PlayerColor);
-            var head = CreatePart(root, PrimitiveType.Sphere, new Vector3(0, 2f, 0), new Vector3(0.55f, 0.55f, 0.55f), new Color(0.85f, 0.7f, 0.55f));
-            var tool = CreatePart(root, PrimitiveType.Cube, new Vector3(0.5f, 1.2f, 0), new Vector3(0.1f, 0.8f, 0.1f), new Color(0.4f, 0.25f, 0.1f));
+            var body = CreatePart(root, PrimitiveType.Capsule, new Vector3(0, 1f, 0), new Vector3(0.65f, 1f, 0.65f), owner.PlayerColor, MaterialHelper.TextureKind.Grass);
+            var head = CreatePart(root, PrimitiveType.Sphere, new Vector3(0, 2.05f, 0), new Vector3(0.5f, 0.5f, 0.5f), new Color(0.88f, 0.72f, 0.55f), MaterialHelper.TextureKind.Grass);
+            var tool = CreatePart(root, PrimitiveType.Cube, new Vector3(0.55f, 1.15f, 0), new Vector3(0.08f, 0.9f, 0.08f), new Color(0.42f, 0.26f, 0.1f), MaterialHelper.TextureKind.Wood);
+            var hat = CreatePart(root, PrimitiveType.Cylinder, new Vector3(0, 2.35f, 0), new Vector3(0.55f, 0.12f, 0.55f), new Color(0.75f, 0.55f, 0.2f), MaterialHelper.TextureKind.Wood);
 
             var col = root.GetComponent<CapsuleCollider>();
             if (col == null) col = root.AddComponent<CapsuleCollider>();
             col.center = new Vector3(0, 1f, 0);
-            col.radius = 0.4f;
-            col.height = 2f;
+            col.radius = 0.42f;
+            col.height = 2.1f;
             MapVisualGenerator.RemoveCollider(body);
             MapVisualGenerator.RemoveCollider(head);
             MapVisualGenerator.RemoveCollider(tool);
+            MapVisualGenerator.RemoveCollider(hat);
         }
 
         private static void BuildSoldier(GameObject root, Player owner, Color armor)
         {
             ClearPrimitives(root);
-            CreatePart(root, PrimitiveType.Capsule, new Vector3(0, 1f, 0), new Vector3(0.8f, 1f, 0.8f), armor);
-            CreatePart(root, PrimitiveType.Sphere, new Vector3(0, 2.1f, 0), new Vector3(0.5f, 0.5f, 0.5f), new Color(0.8f, 0.65f, 0.5f));
-            CreatePart(root, PrimitiveType.Cube, new Vector3(0.6f, 1.5f, 0), new Vector3(0.08f, 1.5f, 0.08f), new Color(0.6f, 0.6f, 0.65f));
+            CreatePart(root, PrimitiveType.Capsule, new Vector3(0, 1f, 0), new Vector3(0.85f, 1f, 0.85f), armor, MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Sphere, new Vector3(0, 2.15f, 0), new Vector3(0.48f, 0.48f, 0.48f), new Color(0.82f, 0.68f, 0.52f), MaterialHelper.TextureKind.Grass);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0.65f, 1.55f, 0), new Vector3(0.07f, 1.6f, 0.07f), new Color(0.62f, 0.62f, 0.68f), MaterialHelper.TextureKind.Stone);
             root.AddComponent<CapsuleCollider>();
         }
 
         private static void BuildKnight(GameObject root, Player owner)
         {
             ClearPrimitives(root);
-            CreatePart(root, PrimitiveType.Capsule, new Vector3(0, 1.2f, 0), new Vector3(1.2f, 1.2f, 1.2f), owner.PlayerColor);
-            CreatePart(root, PrimitiveType.Sphere, new Vector3(0, 2.5f, 0), new Vector3(0.6f, 0.6f, 0.6f), new Color(0.75f, 0.75f, 0.8f));
+            CreatePart(root, PrimitiveType.Capsule, new Vector3(0, 1.25f, 0), new Vector3(1.25f, 1.25f, 1.25f), owner.PlayerColor, MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Sphere, new Vector3(0, 2.55f, 0), new Vector3(0.62f, 0.62f, 0.62f), new Color(0.78f, 0.78f, 0.82f), MaterialHelper.TextureKind.Stone);
             root.AddComponent<CapsuleCollider>();
         }
 
-        private static GameObject CreatePart(GameObject parent, PrimitiveType type, Vector3 pos, Vector3 scale, Color color)
+        private static GameObject CreatePart(GameObject parent, PrimitiveType type, Vector3 pos, Vector3 scale, Color color, MaterialHelper.TextureKind tex)
         {
             var part = GameObject.CreatePrimitive(type);
             part.transform.SetParent(parent.transform);
             part.transform.localPosition = pos;
             part.transform.localScale = scale;
-            MapVisualGenerator.SetColor(part, color);
+            MaterialHelper.ApplyTexture(part, color, tex);
             return part;
         }
 

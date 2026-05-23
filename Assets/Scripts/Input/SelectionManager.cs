@@ -4,6 +4,8 @@ using EmpiresRTS.Core;
 using EmpiresRTS.Units;
 using EmpiresRTS.Resources;
 using EmpiresRTS.Buildings;
+using EmpiresRTS.Data;
+using EmpiresRTS.UI;
 
 namespace EmpiresRTS.Input
 {
@@ -12,12 +14,14 @@ namespace EmpiresRTS.Input
         [SerializeField] private LayerMask selectableLayer;
 
         private readonly List<Selectable> selectedUnits = new List<Selectable>();
+        private Building selectedBuilding;
         private Vector2 selectionStart;
         private bool isSelecting;
         private UnityEngine.Camera mainCamera;
 
         public IReadOnlyList<Selectable> Selected => selectedUnits;
         public bool HasSelection => selectedUnits.Count > 0;
+        public Building SelectedBuilding => selectedBuilding;
 
         private void Start()
         {
@@ -33,8 +37,6 @@ namespace EmpiresRTS.Input
                 selectionStart = UnityEngine.Input.mousePosition;
                 isSelecting = true;
             }
-
-            if (UnityEngine.Input.GetMouseButton(0) && isSelecting) { }
 
             if (UnityEngine.Input.GetMouseButtonUp(0) && isSelecting)
             {
@@ -54,6 +56,16 @@ namespace EmpiresRTS.Input
             foreach (var s in selectedUnits)
                 s.OnDeselected();
             selectedUnits.Clear();
+            selectedBuilding = null;
+        }
+
+        public void SelectUnit(Selectable selectable)
+        {
+            if (selectable == null) return;
+            ClearSelection();
+            selectedUnits.Add(selectable);
+            selectable.OnSelected();
+            selectedBuilding = null;
         }
 
         public void SelectAtScreenPosition(Vector2 screenPos)
@@ -62,6 +74,21 @@ namespace EmpiresRTS.Input
             var hit = RaycastSelectable(screenPos);
             if (hit != null)
                 SelectSingle(hit);
+        }
+
+        public void SelectBuildingAtScreenPosition(Vector2 screenPos)
+        {
+            var ray = mainCamera.ScreenPointToRay(screenPos);
+            if (!Physics.Raycast(ray, out RaycastHit hit, 500f)) return;
+
+            var building = hit.collider.GetComponentInParent<Building>();
+            if (building == null || building.Owner != GameManager.Instance.HumanPlayer) return;
+
+            ClearSelection();
+            selectedBuilding = building;
+
+            if (building.Data != null && building.Data.buildingType == BuildingType.TownCenter)
+                MobileUI.OpenTownCenterPopup(building);
         }
 
         public void BoxSelectScreenRect(Rect bounds)
@@ -87,8 +114,8 @@ namespace EmpiresRTS.Input
             if (!Physics.Raycast(ray, out RaycastHit hit, 500f))
                 return;
 
-            var resourceNode = hit.collider.GetComponent<ResourceNode>();
-            var building = hit.collider.GetComponent<Building>();
+            var resourceNode = hit.collider.GetComponentInParent<ResourceNode>();
+            var building = hit.collider.GetComponentInParent<Building>();
 
             foreach (var selectable in selectedUnits)
             {
@@ -100,11 +127,20 @@ namespace EmpiresRTS.Input
                 }
 
                 if (resourceNode != null)
+                {
                     villager.GatherFrom(resourceNode);
+                    MobileUI.ShowToast(Villager.TaskNameForResource(resourceNode.Type));
+                }
                 else if (building != null && !building.IsConstructed)
+                {
                     villager.BuildAt(building);
+                    MobileUI.ShowToast("Insaat yapiyor");
+                }
                 else
+                {
                     villager.MoveTo(hit.point);
+                    MobileUI.ShowToast("Hareket ediyor");
+                }
             }
         }
 
@@ -114,11 +150,11 @@ namespace EmpiresRTS.Input
             if (selectableLayer.value != 0)
             {
                 if (Physics.Raycast(ray, out RaycastHit hit, 500f, selectableLayer))
-                    return hit.collider.GetComponent<Selectable>();
+                    return hit.collider.GetComponentInParent<Selectable>();
             }
 
             if (Physics.Raycast(ray, out RaycastHit anyHit, 500f))
-                return anyHit.collider.GetComponent<Selectable>();
+                return anyHit.collider.GetComponentInParent<Selectable>();
 
             return null;
         }
@@ -130,6 +166,7 @@ namespace EmpiresRTS.Input
 
             selectedUnits.Add(selectable);
             selectable.OnSelected();
+            selectedBuilding = selectable.GetComponentInParent<Building>();
         }
 
         private Rect GetSelectionBounds(Vector2 end)

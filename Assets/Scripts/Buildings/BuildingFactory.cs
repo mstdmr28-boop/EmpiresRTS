@@ -24,6 +24,10 @@ namespace EmpiresRTS.Buildings
             spawnPoint.localPosition = new Vector3(0, 0, 3f);
 
             building.Initialize(buildingData, owner, startBuilt);
+
+            if (type == BuildingType.TownCenter && visual.GetComponent<AgeAdvancement>() == null)
+                visual.AddComponent<AgeAdvancement>();
+
             return building;
         }
 
@@ -69,6 +73,7 @@ namespace EmpiresRTS.Buildings
                     data.canTrainUnits = true;
                     data.trainableUnits = new[] { UnitType.Militia, UnitType.Spearman };
                     data.woodCost = 175;
+                    data.requiredAge = AgeType.Feudal;
                     data.size = new Vector2Int(2, 2);
                     break;
                 case BuildingType.LumberCamp:
@@ -82,6 +87,21 @@ namespace EmpiresRTS.Buildings
                 case BuildingType.Mill:
                     data.acceptedResources = new[] { ResourceType.Food };
                     data.woodCost = 100;
+                    break;
+                case BuildingType.ArcheryRange:
+                    data.canTrainUnits = true;
+                    data.trainableUnits = new[] { UnitType.Archer };
+                    data.woodCost = 175;
+                    data.requiredAge = AgeType.Castle;
+                    data.size = new Vector2Int(2, 2);
+                    break;
+                case BuildingType.Stable:
+                    data.canTrainUnits = true;
+                    data.trainableUnits = new[] { UnitType.Knight };
+                    data.woodCost = 175;
+                    data.goldCost = 50;
+                    data.requiredAge = AgeType.Castle;
+                    data.size = new Vector2Int(2, 2);
                     break;
             }
 

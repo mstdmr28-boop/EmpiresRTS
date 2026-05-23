@@ -13,9 +13,11 @@ namespace EmpiresRTS.Buildings
                 case BuildingType.TownCenter: return CreateTownCenter(owner);
                 case BuildingType.House: return CreateHouse(owner);
                 case BuildingType.Barracks: return CreateBarracks(owner);
-                case BuildingType.LumberCamp: return CreateCamp(owner, new Color(0.5f, 0.35f, 0.2f), "LumberCamp");
-                case BuildingType.MiningCamp: return CreateCamp(owner, new Color(0.5f, 0.5f, 0.55f), "MiningCamp");
+                case BuildingType.LumberCamp: return CreateCamp(owner, new Color(0.5f, 0.35f, 0.2f), "LumberCamp", MaterialHelper.TextureKind.Wood);
+                case BuildingType.MiningCamp: return CreateCamp(owner, new Color(0.5f, 0.5f, 0.55f), "MiningCamp", MaterialHelper.TextureKind.Stone);
                 case BuildingType.Mill: return CreateMill(owner);
+                case BuildingType.ArcheryRange: return CreateArcheryRange(owner);
+                case BuildingType.Stable: return CreateStable(owner);
                 default: return CreateGeneric(owner, type.ToString());
             }
         }
@@ -23,68 +25,95 @@ namespace EmpiresRTS.Buildings
         private static GameObject CreateTownCenter(Player owner)
         {
             var root = new GameObject("TownCenter");
-            var baseFloor = CreatePart(root, PrimitiveType.Cube, new Vector3(0, 0.5f, 0), new Vector3(6, 1, 6), new Color(0.6f, 0.55f, 0.45f));
-            var walls = CreatePart(root, PrimitiveType.Cube, new Vector3(0, 2f, 0), new Vector3(5, 3, 5), Tint(owner.PlayerColor, 0.7f));
-            var roof = CreatePart(root, PrimitiveType.Cube, new Vector3(0, 4f, 0), new Vector3(6.5f, 1.5f, 6.5f), new Color(0.55f, 0.25f, 0.15f));
-            var flag = CreatePart(root, PrimitiveType.Cylinder, new Vector3(0, 5.5f, 0), new Vector3(0.15f, 2f, 0.15f), new Color(0.4f, 0.3f, 0.2f));
-            var banner = CreatePart(root, PrimitiveType.Cube, new Vector3(0.8f, 6f, 0), new Vector3(1.2f, 0.8f, 0.05f), owner.PlayerColor);
-            AddCollider(root, new Vector3(6, 5, 6));
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 0.4f, 0), new Vector3(7, 0.8f, 7), new Color(0.58f, 0.52f, 0.42f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 2.2f, 0), new Vector3(5.5f, 3.2f, 5.5f), Tint(owner.PlayerColor, 0.65f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 4.5f, 0), new Vector3(6.5f, 1.2f, 6.5f), new Color(0.52f, 0.22f, 0.12f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cylinder, new Vector3(0, 5.8f, 0), new Vector3(0.12f, 2.5f, 0.12f), new Color(0.4f, 0.28f, 0.15f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0.9f, 6.5f, 0), new Vector3(1.4f, 0.9f, 0.06f), owner.PlayerColor, MaterialHelper.TextureKind.Grass);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.2f, 2.6f), new Vector3(1.4f, 2.2f, 0.2f), new Color(0.15f, 0.1f, 0.08f), MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(7, 6, 7));
             return root;
         }
 
         private static GameObject CreateHouse(Player owner)
         {
             var root = new GameObject("House");
-            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1f, 0), new Vector3(3, 2, 3), Tint(owner.PlayerColor, 0.8f));
-            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 2.5f, 0), new Vector3(3.5f, 1, 3.5f), new Color(0.5f, 0.2f, 0.1f));
-            AddCollider(root, new Vector3(3, 3, 3));
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.1f, 0), new Vector3(3.2f, 2.2f, 3.2f), Tint(owner.PlayerColor, 0.75f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 2.8f, 0), new Vector3(3.8f, 0.8f, 3.8f), new Color(0.48f, 0.18f, 0.1f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 0.9f, 1.55f), new Vector3(0.8f, 1.4f, 0.15f), new Color(0.12f, 0.08f, 0.06f), MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(3.5f, 3.2f, 3.5f));
             return root;
         }
 
         private static GameObject CreateBarracks(Player owner)
         {
             var root = new GameObject("Barracks");
-            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.5f, 0), new Vector3(5, 3, 4), new Color(0.45f, 0.4f, 0.38f));
-            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 3.5f, 0), new Vector3(5.5f, 1, 4.5f), new Color(0.4f, 0.15f, 0.1f));
-            CreatePart(root, PrimitiveType.Cube, new Vector3(2.8f, 2f, 0), new Vector3(0.3f, 2.5f, 0.3f), owner.PlayerColor);
-            AddCollider(root, new Vector3(5, 4, 4));
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.6f, 0), new Vector3(5.2f, 3.2f, 4.2f), new Color(0.42f, 0.38f, 0.36f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 3.5f, 0), new Vector3(5.8f, 0.8f, 4.8f), new Color(0.35f, 0.12f, 0.08f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.2f, 2.05f), new Vector3(1.6f, 2.4f, 0.2f), new Color(0.1f, 0.08f, 0.06f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(2.6f, 2.2f, 0), new Vector3(0.25f, 3f, 0.25f), owner.PlayerColor, MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(5.5f, 4.2f, 4.5f));
             return root;
         }
 
-        private static GameObject CreateCamp(Player owner, Color color, string name)
+        private static GameObject CreateCamp(Player owner, Color color, string name, MaterialHelper.TextureKind tex)
         {
             var root = new GameObject(name);
-            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1f, 0), new Vector3(4, 2, 3), color);
-            CreatePart(root, PrimitiveType.Cylinder, new Vector3(-1.5f, 2.5f, 0), new Vector3(0.2f, 2f, 0.2f), new Color(0.35f, 0.25f, 0.15f));
-            CreatePart(root, PrimitiveType.Cube, new Vector3(-1.5f, 3.5f, 0), new Vector3(2f, 0.1f, 1.5f), new Color(0.6f, 0.5f, 0.3f));
-            AddCollider(root, new Vector3(4, 3, 3));
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.1f, 0), new Vector3(4.2f, 2.2f, 3.2f), color, tex);
+            CreatePart(root, PrimitiveType.Cylinder, new Vector3(-1.6f, 2.8f, 0), new Vector3(0.18f, 2.4f, 0.18f), new Color(0.35f, 0.22f, 0.12f), MaterialHelper.TextureKind.Bark);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(-1.6f, 4f, 0), new Vector3(2.2f, 0.12f, 1.6f), new Color(0.58f, 0.48f, 0.28f), MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(4.5f, 3.2f, 3.5f));
             return root;
         }
 
         private static GameObject CreateMill(Player owner)
         {
             var root = new GameObject("Mill");
-            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.5f, 0), new Vector3(4, 3, 4), new Color(0.7f, 0.65f, 0.55f));
-            CreatePart(root, PrimitiveType.Cylinder, new Vector3(0, 3.5f, 0), new Vector3(3f, 0.5f, 3f), new Color(0.55f, 0.5f, 0.45f));
-            AddCollider(root, new Vector3(4, 4, 4));
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.6f, 0), new Vector3(4.5f, 3.2f, 4.5f), new Color(0.68f, 0.62f, 0.52f), MaterialHelper.TextureKind.Stone);
+            CreatePart(root, PrimitiveType.Cylinder, new Vector3(0, 3.8f, 0), new Vector3(3.2f, 0.5f, 3.2f), new Color(0.82f, 0.78f, 0.68f), MaterialHelper.TextureKind.Wood);
+            for (int i = 0; i < 4; i++)
+            {
+                float ang = i * 90f * Mathf.Deg2Rad;
+                CreatePart(root, PrimitiveType.Cube, new Vector3(Mathf.Cos(ang) * 2.2f, 4.5f, Mathf.Sin(ang) * 2.2f),
+                    new Vector3(0.15f, 1.8f, 0.4f), new Color(0.55f, 0.48f, 0.4f), MaterialHelper.TextureKind.Wood);
+            }
+            AddCollider(root, new Vector3(4.8f, 4.5f, 4.8f));
+            return root;
+        }
+
+        private static GameObject CreateArcheryRange(Player owner)
+        {
+            var root = new GameObject("ArcheryRange");
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.2f, 0), new Vector3(5f, 2.4f, 4f), new Color(0.32f, 0.48f, 0.32f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cylinder, new Vector3(2f, 1.5f, 0), new Vector3(0.08f, 2.5f, 0.08f), new Color(0.55f, 0.35f, 0.15f), MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(5.2f, 3f, 4.2f));
+            return root;
+        }
+
+        private static GameObject CreateStable(Player owner)
+        {
+            var root = new GameObject("Stable");
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1.4f, 0), new Vector3(5.5f, 2.8f, 4.5f), new Color(0.52f, 0.38f, 0.22f), MaterialHelper.TextureKind.Wood);
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 3.2f, 0), new Vector3(6f, 0.6f, 5f), new Color(0.4f, 0.15f, 0.1f), MaterialHelper.TextureKind.Wood);
+            AddCollider(root, new Vector3(6f, 3.5f, 5f));
             return root;
         }
 
         private static GameObject CreateGeneric(Player owner, string name)
         {
             var root = new GameObject(name);
-            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1f, 0), new Vector3(3, 2, 3), Tint(owner.PlayerColor, 0.6f));
+            CreatePart(root, PrimitiveType.Cube, new Vector3(0, 1f, 0), new Vector3(3, 2, 3), Tint(owner.PlayerColor, 0.6f), MaterialHelper.TextureKind.Stone);
             AddCollider(root, new Vector3(3, 2, 3));
             return root;
         }
 
-        private static GameObject CreatePart(GameObject parent, PrimitiveType type, Vector3 localPos, Vector3 scale, Color color)
+        private static GameObject CreatePart(GameObject parent, PrimitiveType type, Vector3 localPos, Vector3 scale, Color color, MaterialHelper.TextureKind tex)
         {
             var part = GameObject.CreatePrimitive(type);
             part.transform.SetParent(parent.transform);
             part.transform.localPosition = localPos;
             part.transform.localScale = scale;
-            MapVisualGenerator.SetColor(part, color);
+            MaterialHelper.ApplyTexture(part, color, tex);
             MapVisualGenerator.RemoveCollider(part);
             return part;
         }

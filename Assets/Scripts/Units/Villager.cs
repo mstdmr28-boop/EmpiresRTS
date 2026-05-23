@@ -27,6 +27,7 @@ namespace EmpiresRTS.Units
         private ResourceType carriedType;
 
         public VillagerState State => state;
+        public bool IsIdle => state == VillagerState.Idle;
 
         public override void TickUpdate(float delta)
         {
@@ -68,6 +69,7 @@ namespace EmpiresRTS.Units
             if (node == null || node.IsDepleted) return;
 
             targetNode = node;
+            targetBuilding = null;
             state = VillagerState.Moving;
             combatTarget = null;
             MoveTo(node.GatherPosition);
@@ -199,6 +201,18 @@ namespace EmpiresRTS.Units
             }
 
             return nearest;
+        }
+
+        public static string TaskNameForResource(ResourceType type)
+        {
+            switch (type)
+            {
+                case ResourceType.Food: return "Yiyecek topluyor";
+                case ResourceType.Wood: return "Odun kesiyor";
+                case ResourceType.Stone: return "Tas cikariyor";
+                case ResourceType.Gold: return "Altin cikariyor";
+                default: return "Topluyor";
+            }
         }
 
         private void SetIdle()

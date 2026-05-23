@@ -19,9 +19,15 @@ namespace EmpiresRTS.Buildings
             ? researchProgress / currentResearch.researchTime
             : 0f;
 
+        private void Awake()
+        {
+            if (townCenter == null)
+                townCenter = GetComponent<Building>();
+        }
+
         public bool TryAdvanceAge(Player player, GameDatabase database)
         {
-            if (IsResearching || player == null || database == null)
+            if (IsResearching || player == null)
                 return false;
 
             AgeType nextAge = player.CurrentAge switch
@@ -35,7 +41,9 @@ namespace EmpiresRTS.Buildings
             if (nextAge == player.CurrentAge)
                 return false;
 
-            var tech = database.GetTechForAge(nextAge);
+            var tech = database != null ? database.GetTechForAge(nextAge) : null;
+            if (tech == null)
+                tech = GameDatabase.CreateFallbackTech(nextAge);
             if (tech == null || !player.CanAfford(tech.GetCosts()))
                 return false;
 
