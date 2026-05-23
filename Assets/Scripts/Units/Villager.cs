@@ -1,0 +1,211 @@
+using UnityEngine;
+using EmpiresRTS.Core;
+using EmpiresRTS.Data;
+using EmpiresRTS.Resources;
+using EmpiresRTS.Buildings;
+
+namespace EmpiresRTS.Units
+{
+    public enum VillagerState
+    {
+        Idle,
+        Moving,
+        Gathering,
+        Returning,
+        Building,
+        Repairing
+    }
+
+    public class Villager : Unit
+    {
+        private VillagerState state = VillagerState.Idle;
+        private ResourceNode targetNode;
+        private Building targetBuilding;
+        private Building dropOffBuilding;
+        private float gatherTimer;
+        private float carriedAmount;
+        private ResourceType carriedType;
+
+        public VillagerState State => state;
+
+        public override void TickUpdate(float delta)
+        {
+            if (!IsAlive) return;
+
+            if (state == VillagerState.Moving && targetNode != null)
+            {
+                float dist = Vector3.Distance(transform.position, targetNode.GatherPosition);
+                if (dist <= 2f)
+                    state = VillagerState.Gathering;
+            }
+
+            if (state == VillagerState.Moving && targetBuilding != null && !targetBuilding.IsConstructed)
+            {
+                float dist = Vector3.Distance(transform.position, targetBuilding.transform.position);
+                if (dist <= 3f)
+                    state = VillagerState.Building;
+            }
+
+            switch (state)
+            {
+                case VillagerState.Gathering:
+                    UpdateGathering(delta);
+                    break;
+                case VillagerState.Returning:
+                    UpdateReturning(delta);
+                    break;
+                case VillagerState.Building:
+                    UpdateBuilding(delta);
+                    break;
+                default:
+                    base.TickUpdate(delta);
+                    break;
+            }
+        }
+
+        public void GatherFrom(ResourceNode node)
+        {
+            if (node == null || node.IsDepleted) return;
+
+            targetNode = node;
+            state = VillagerState.Moving;
+            combatTarget = null;
+            MoveTo(node.GatherPosition);
+        }
+
+        public void BuildAt(Building building)
+        {
+            if (building == null) return;
+
+            targetBuilding = building;
+            state = VillagerState.Building;
+            combatTarget = null;
+            MoveTo(building.transform.position);
+        }
+
+        private void UpdateGathering(float delta)
+        {
+            if (targetNode == null || targetNode.IsDepleted)
+            {
+                SetIdle();
+                return;
+            }
+
+            float dist = Vector3.Distance(transform.position, targetNode.GatherPosition);
+            if (dist > 2f)
+            {
+                MoveTo(targetNode.GatherPosition);
+                return;
+            }
+
+            Stop();
+            gatherTimer -= delta;
+            if (gatherTimer <= 0f)
+            {
+                int gathered = targetNode.Gather(Mathf.CeilToInt(data.carryCapacity));
+                carriedAmount = gathered;
+                carriedType = targetNode.Type;
+                gatherTimer = 1f / data.gatherRate;
+
+                if (carriedAmount > 0)
+                {
+                    state = VillagerState.Returning;
+                    dropOffBuilding = FindDropOffBuilding(carriedType);
+                    if (dropOffBuilding != null)
+                        MoveTo(dropOffBuilding.transform.position);
+                    else
+                        DepositDirectly();
+                }
+            }
+        }
+
+        private void UpdateReturning(float delta)
+        {
+            if (dropOffBuilding == null)
+            {
+                DepositDirectly();
+                return;
+            }
+
+            float dist = Vector3.Distance(transform.position, dropOffBuilding.transform.position);
+            if (dist > 3f)
+            {
+                MoveTo(dropOffBuilding.transform.position);
+                return;
+            }
+
+            DepositDirectly();
+
+            if (targetNode != null && !targetNode.IsDepleted)
+            {
+                state = VillagerState.Gathering;
+                MoveTo(targetNode.GatherPosition);
+            }
+            else
+            {
+                SetIdle();
+            }
+        }
+
+        private void UpdateBuilding(float delta)
+        {
+            if (targetBuilding == null || targetBuilding.IsConstructed)
+            {
+                SetIdle();
+                return;
+            }
+
+            float dist = Vector3.Distance(transform.position, targetBuilding.transform.position);
+            if (dist > 3f)
+            {
+                MoveTo(targetBuilding.transform.position);
+                return;
+            }
+
+            Stop();
+            targetBuilding.AddBuildProgress(delta);
+        }
+
+        private void DepositDirectly()
+        {
+            if (carriedAmount > 0 && Owner != null)
+            {
+                Owner.AddResource(carriedType, Mathf.RoundToInt(carriedAmount));
+                carriedAmount = 0;
+            }
+        }
+
+        private Building FindDropOffBuilding(ResourceType type)
+        {
+            var buildings = GameManager.Instance?.AllBuildings;
+            if (buildings == null) return null;
+
+            Building nearest = null;
+            float nearestDist = float.MaxValue;
+
+            foreach (var building in buildings)
+            {
+                if (building == null || building.Owner != Owner || !building.IsConstructed)
+                    continue;
+                if (!building.AcceptsResource(type))
+                    continue;
+
+                float dist = Vector3.Distance(transform.position, building.transform.position);
+                if (dist < nearestDist)
+                {
+                    nearestDist = dist;
+                    nearest = building;
+                }
+            }
+
+            return nearest;
+        }
+
+        private void SetIdle()
+        {
+            state = VillagerState.Idle;
+            targetNode = null;
+            targetBuilding = null;
+        }
+    }
+}
