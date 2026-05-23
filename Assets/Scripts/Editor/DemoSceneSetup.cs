@@ -48,8 +48,18 @@ namespace EmpiresRTS.Editor
         {
             PlayerSettings.companyName = "EmpiresRTS";
             PlayerSettings.productName = "EmpiresRTS";
+            PlayerSettings.bundleVersion = "0.3.2";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, AndroidPackage);
-            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel22;
+
+            // Modern Android (14/15) icin zorunlu
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)33;
+            PlayerSettings.Android.bundleVersionCode = 3;
+
+            // ARM64 + ARMv7 (sadece 32-bit modern telefonlarda calismaz)
+            PlayerSettings.Android.targetArchitectures =
+                AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -59,7 +69,7 @@ namespace EmpiresRTS.Editor
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
 
-            Debug.Log("Android ayarlari yapildi. SDK/NDK yuklu olmali.");
+            Debug.Log("Android: API 33 hedef, ARM64+ARMv7");
         }
 
         private static void BuildPlayer(BuildTarget target, string outputPath)
